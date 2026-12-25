@@ -20,7 +20,8 @@ To see the admin pages, put `ADMIN_EMAILS=you@gmail.com` in `backend/.env`.
 
 ## Deploy to Railway
 
-One service, with its root directory set to `/`. `railway.json` has the build, start and health check.
+One service with the root directory `/`, the Railpack builder, the start command `npm start` and the health check path `/health`.
+The build runs `npm run build` from the root `package.json`, on Node 24.
 
 | Variable | Needed | What it is |
 |---|---|---|

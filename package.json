@@ -1,7 +1,7 @@
 {
   "name": "prediction-league",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": { "node": "24.x" },
   "scripts": {
     "setup": "npm ci --prefix backend && npm ci --prefix frontend",
     "dev": "node dev.js",
