@@ -1,6 +1,6 @@
-`use strict`
+'use strict';
 
-import mongoose from 'mongoose'
+const mongoose = require('mongoose');
 
 const RSVP = new mongoose.Schema({
 	name: {
@@ -28,4 +28,4 @@ const RSVP = new mongoose.Schema({
 	}
 }, { versionKey: false })
 
-export default mongoose.model('rsvp', RSVP)
+module.exports = mongoose.model('rsvp', RSVP)

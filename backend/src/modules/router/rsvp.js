@@ -1,7 +1,7 @@
-`use strict`
+'use strict';
 
-import express from 'express';
-import rsvpController from '../controller/rsvp';
+const express = require('express');
+const rsvpController = require('../controller/rsvp');
 
 const router = express.Router();
 

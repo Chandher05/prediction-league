@@ -1,111 +1,33 @@
-// Import the functions you need from the SDKs you need
+import { useEffect, useState } from "react";
 import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
 import {
-  browserLocalPersistence,
   GoogleAuthProvider,
   getAuth,
-  onIdTokenChanged,
-  setPersistence,
+  onAuthStateChanged,
   signInWithPopup,
   signOut,
 } from "firebase/auth";
-import { API_BASE } from "../api/config";
 
-import { useAuthState } from "react-firebase-hooks/auth";
-
-// Your web app's Firebase configuration
-// Firebase config now uses Vite environment variables
-// Firebase config now uses Create React App environment variables
-const firebaseConfig = {
-  apiKey: process.env.REACT_APP_FIREBASE_API_KEY, // REACT_APP_FIREBASE_API_KEY
-  authDomain: process.env.REACT_APP_FIREBASE_AUTH_DOMAIN, // REACT_APP_FIREBASE_AUTH_DOMAIN
-  projectId: process.env.REACT_APP_FIREBASE_PROJECT_ID, // REACT_APP_FIREBASE_PROJECT_ID
-  storageBucket: process.env.REACT_APP_FIREBASE_STORAGE_BUCKET, // REACT_APP_FIREBASE_STORAGE_BUCKET
-  messagingSenderId: process.env.REACT_APP_FIREBASE_MESSAGING_SENDER_ID, // REACT_APP_FIREBASE_MESSAGING_SENDER_ID
-  appId: process.env.REACT_APP_FIREBASE_APP_ID, // REACT_APP_FIREBASE_APP_ID
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const googleProvider = new GoogleAuthProvider();
-
-const auth = getAuth(app);
-setPersistence(auth, browserLocalPersistence).catch(() => {});
-
-let resolveAuthReady;
-const authReady = new Promise((resolve) => {
-  resolveAuthReady = resolve;
-});
-let didResolveAuthReady = false;
-
-const registerUserSession = async (user) => {
-  const userIdToken = await user.getIdToken();
-  const response = await fetch(`${API_BASE}/users/login`, {
-    headers: {
-      Authorization: `Bearer ${userIdToken}`,
-    },
-    method: "POST",
-  });
-
-  if (!response.ok) {
-    throw new Error("Unable to create user session");
-  }
-};
-
-onIdTokenChanged(auth, async (user) => {
-  if (!didResolveAuthReady) {
-    didResolveAuthReady = true;
-    resolveAuthReady(user ?? null);
-  }
-
-  if (!user) {
-    return;
-  }
-
-  try {
-    await registerUserSession(user);
-  } catch (error) {
-    // Keep users signed in even if session sync is temporarily unavailable.
-    console.warn("Unable to sync backend session", error);
-  }
+// Public web config: it ships in the browser bundle and is not a secret.
+const app = initializeApp({
+  apiKey: "AIzaSyC_l1IM0Msa3yBGSfVy_uYCwbV2QGsRISI",
+  authDomain: "prediction-league-4893a.firebaseapp.com",
+  projectId: "prediction-league-4893a",
+  storageBucket: "prediction-league-4893a.firebasestorage.app",
+  messagingSenderId: "509221244825",
+  appId: "1:509221244825:web:f7406a96e929e6087c4d08",
 });
 
-const signInWithGoogle = async () => {
-  try {
-    const res = await signInWithPopup(auth, googleProvider);
-    const user = await res.user;
+export const auth = getAuth(app);
 
-    await registerUserSession(user);
-    return user;
-  } catch (err) {
-    console.error(err);
-    throw err;
-  }
-};
+// undefined while Firebase restores the session, null when signed out.
+export function useUser() {
+  const [user, setUser] = useState(auth.currentUser || undefined);
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  return user;
+}
 
-const logout = (history) => {
-  signOut(auth).finally(() => {
-    if (history && typeof history.push === "function") {
-      history.push("/login");
-      return;
-    }
-    if (window.location.pathname !== "/login") {
-      window.location.assign("/login");
-    }
-  });
-};
+export const signInWithGoogle = () =>
+  signInWithPopup(auth, new GoogleAuthProvider());
 
-// const getIdTokenOfUser = () => {
-//   return getIdToken(auth);
-// }
-
-export {
-  auth,
-  authReady,
-  registerUserSession,
-  useAuthState,
-  signInWithGoogle,
-  logout,
-};
+export const logout = () => signOut(auth);

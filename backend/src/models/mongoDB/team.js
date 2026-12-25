@@ -1,6 +1,6 @@
-`use strict`
+'use strict';
 
-import mongoose from 'mongoose'
+const mongoose = require('mongoose');
 
 const Teams = new mongoose.Schema({
 	fullName: {
@@ -20,4 +20,4 @@ const Teams = new mongoose.Schema({
 	}
 }, { versionKey: false })
 
-export default mongoose.model('teams', Teams)
+module.exports = mongoose.model('teams', Teams)

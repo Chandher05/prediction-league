@@ -1,12 +1,12 @@
-import Game from '../../models/mongoDB/game';
-import Team from '../../models/mongoDB/team';
-import Prediction from '../../models/mongoDB/prediction';
-import Users from '../../models/mongoDB/users';
-import constants from '../../utils/constants';
-import updateLeaderboard from '../../utils/updateLeaderboard';
-import updateStrategy from '../../utils/updateStrategies';
-import config from '../../../config';
-const axios = require('axios');
+const Game = require('../../models/mongoDB/game');
+const Team = require('../../models/mongoDB/team');
+const Prediction = require('../../models/mongoDB/prediction');
+const Users = require('../../models/mongoDB/users');
+const constants = require('../../utils/constants');
+const updateLeaderboard = require('../../utils/updateLeaderboard');
+const updateStrategy = require('../../utils/updateStrategies');
+const hasImpactLeft = require('../../utils/hasImpactLeft');
+const { fetchResult } = require('../../utils/updateMatchWinner');
 
 /**
  * Get all games in database.
@@ -71,6 +71,9 @@ exports.getAllGames = async (req, res) => {
 		}
 
 		let game = await Game.findById(req.params.gameId)
+		if (!game) {
+			return res.status(constants.STATUS_CODE.NOT_FOUND_STATUS).send("Game not found")
+		}
 
 		let gameData = {
 				gameId: game._id,
@@ -111,33 +114,17 @@ exports.scheduledGames = async (req, res) => {
 			teamObj[team._id] = team
 		}
 
-		let now = new Date();
-		let allGames = [];
-		let daysCompleted = 0;
-
-		for (let i = 0; i < 30; i++) {
-			let startOfDay = new Date(now);
-			startOfDay.setDate(startOfDay.getDate() + i);
-			startOfDay.setHours(0, 0, 0, 0);
-			startOfDay = new Date(Math.max(startOfDay, now));
-
-			let endOfDay = new Date(now);
-			endOfDay.setDate(endOfDay.getDate() + i);
-			endOfDay.setHours(23, 59, 59, 999);
-
-			const games = await Game.find({
-				startTime: {
-					$gt: startOfDay,
-					$lt: endOfDay,
-				}
-			}).sort('startTime');
-
-			if (games.length > 0) {
-				allGames.push(...games);
-				daysCompleted += 1;
-			}
-			if (daysCompleted == 2) {
-				break;
+		let allGames = await Game.find({ startTime: { $gt: new Date() } }).sort('startTime')
+		let myPredictions = await Prediction.find({
+			userUID: req.body.userUID,
+			gameId: { $in: allGames.map((game) => game._id) },
+			isConsidered: true
+		})
+		let myPredictionByGame = {}
+		for (var prediction of myPredictions) {
+			myPredictionByGame[prediction.gameId] = {
+				confidence: prediction.confidence,
+				predictedTeamId: prediction.predictedTeamId
 			}
 		}
 
@@ -148,7 +135,8 @@ exports.scheduledGames = async (req, res) => {
 				gameNumber: game.gameNumber,
 				team1: teamObj[game.team1],
 				team2: teamObj[game.team2],
-				startTime: game.startTime
+				startTime: game.startTime,
+				myPrediction: myPredictionByGame[game._id] || null
 			})
 		}
 
@@ -222,6 +210,12 @@ exports.completedGames = async (req, res) => {
 exports.addGame = async (req, res) => {
 	try {		
 
+		if (!req.body.startTime || isNaN(new Date(req.body.startTime))) {
+			return res
+				.status(constants.STATUS_CODE.BAD_REQUEST_ERROR_STATUS)
+				.send("A valid start time is required")
+		}
+
 		var existingGame = await Game.find({
 			gameNumber: req.body.gameNumber
 		})
@@ -232,9 +226,9 @@ exports.addGame = async (req, res) => {
 				.send("Game number already exists")
 		}
 
-		var existingGame = await Game.find({
+		existingGame = req.body.cricApiMatchId ? await Game.find({
 			cricApiMatchId: req.body.cricApiMatchId
-		})
+		}) : []
 
 		if (existingGame.length > 0) {
 			return res
@@ -302,6 +296,21 @@ exports.updateGame = async (req, res) => {
 	try {	
 
 
+		if (!req.body.startTime || isNaN(new Date(req.body.startTime))) {
+			return res
+				.status(constants.STATUS_CODE.BAD_REQUEST_ERROR_STATUS)
+				.send("A valid start time is required")
+		}
+
+		for (const field of ["winner", "toss", "battingFirst"]) {
+			req.body[field] = req.body[field] || ""
+		}
+
+		var oldValues = await Game.findById(req.body.gameId)
+		if (!oldValues) {
+			return res.status(constants.STATUS_CODE.NOT_FOUND_STATUS).send("Game not found")
+		}
+
 		var existingGame = await Game.find({
 			_id: {
 				$ne: req.body.gameId
@@ -366,31 +375,17 @@ exports.updateGame = async (req, res) => {
 				.send("Team 2 does not exist")
 		}
 
-		var oldValues = await Game.findById(req.body.gameId)
-
-		if (oldValues.team1 != req.body.team1) {
+		// Move predictions only from teams that are no longer in the game.
+		const oldTeams = [oldValues.team1, oldValues.team2].map(String)
+		const newTeams = [req.body.team1, req.body.team2].map(String)
+		const removedTeams = oldTeams.filter((team) => !newTeams.includes(team))
+		const addedTeams = newTeams.filter((team) => !oldTeams.includes(team))
+		for (const [index, team] of removedTeams.entries()) {
 			await Prediction.updateMany(
-				{
-					gameId: req.body.gameId,
-					predictedTeam: oldValues.team1
-				},
-				{
-					predictedTeam: req.body.team1
-				}
+				{ gameId: oldValues._id, predictedTeamId: team },
+				{ predictedTeamId: addedTeams[index] }
 			)
 		}
-		if (oldValues.team2 != req.body.team2) {
-			await Prediction.updateMany(
-				{
-					gameId: req.body.gameId,
-					predictedTeam: oldValues.team2
-				},
-				{
-					predictedTeam: req.body.team2
-				}
-			)
-		}
-
 
 		await Game.findByIdAndUpdate(
 			req.body.gameId,
@@ -427,7 +422,7 @@ exports.updateGame = async (req, res) => {
 		await updateStrategy(req.body.gameId)
 
 
-		updateLeaderboard()
+		await updateLeaderboard()
 
 
 		return res
@@ -463,6 +458,8 @@ exports.deleteGame = async (req, res) => {
 				.send("Invalid game ID")
 		}
 
+		if (game.winner) await updateLeaderboard()
+
 		return res
 			.status(constants.STATUS_CODE.ACCEPTED_STATUS)
 			.send(game)
@@ -484,18 +481,11 @@ exports.deleteGame = async (req, res) => {
  exports.updateWinner = async (req, res) => {
 	try {
 
-		let allTeams
-		allTeams = await Team.find()
-
-		let teamObj = {}
-		for (var team of allTeams) {
-			teamObj[team.fullName] = team._id
-		}
-
 		let game = await Game.findById(req.params.gameId)
-
-		let cricApiMatchId = game.cricApiMatchId
-		if (cricApiMatchId.length == 0) {
+		if (!game) {
+			return res.status(constants.STATUS_CODE.NOT_FOUND_STATUS).send("Game not found")
+		}
+		if (!game.cricApiMatchId) {
 			return res
 				.status(constants.STATUS_CODE.UNPROCESSABLE_ENTITY_STATUS)
 				.send("Cric API match id not available")
@@ -505,55 +495,11 @@ exports.deleteGame = async (req, res) => {
 				.status(constants.STATUS_CODE.UNPROCESSABLE_ENTITY_STATUS)
 				.send("Match has ended on database. Nothing to update")
 		}
-
-		
-		var response = await axios.get('https://api.cricapi.com/v1/match_info?apikey=' + config.cricapi.key + '&id=' + cricApiMatchId);
-		if (response.status != 200) {
-			return res
-				.status(constants.STATUS_CODE.BAD_REQUEST_ERROR_STATUS)
-				.send("Cricapi failed with status " + response.status)
-		}
-		var api_response = response.data
-
-		if (!api_response["data"]["matchEnded"]) {
+		if (!await fetchResult(game)) {
 			return res
 				.status(constants.STATUS_CODE.UNPROCESSABLE_ENTITY_STATUS)
 				.send("Cannot update winner before match has ended")
 		}
-		
-		let teams = api_response["data"]["teams"]
-		let tossWinner = api_response["data"]["tossWinner"]
-		let battingFirst = api_response["data"]["tossWinner"]
-		let tossLoser = teams[0]
-		if (tossLoser == tossWinner) {
-			tossLoser = teams[1]
-		}
-		let tossChoice = api_response["data"]["tossChoice"]
-		if (tossChoice == "bowl") {
-			battingFirst = tossLoser
-		}
-		let matchWinner = api_response["data"]["matchWinner"]
-
-		if (teams.includes(matchWinner)) {
-			game["toss"] = teamObj[tossWinner]
-			game["battingFirst"] = teamObj[battingFirst]
-			game["winner"] = teamObj[matchWinner]
-			game["matchEnded"] = true
-		} else {
-			game["matchEnded"] = true
-		}
-
-		await Game.findByIdAndUpdate(
-			req.params.gameId,
-			game
-		)
-		
-
-		await updateStrategy(req.params.gameId)
-
-
-		updateLeaderboard()
-
 
 		return res
 			.status(constants.STATUS_CODE.CREATED_SUCCESSFULLY_STATUS)
@@ -584,7 +530,7 @@ exports.isImpactActive = async (req, res) => {
 			.send("User not active")
 		}
 
-		if (user.impactRemaining == 0) {
+		if (!await hasImpactLeft(user)) {
 			return res
 			.status(constants.STATUS_CODE.CONFLICT_ERROR_STATUS)
 			.send("No impact remaining for user")

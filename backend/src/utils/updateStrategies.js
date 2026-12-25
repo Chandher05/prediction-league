@@ -1,64 +1,35 @@
-import Game from '../models/mongoDB/game';
-import Prediction from '../models/mongoDB/prediction';
-import Strategy from '../models/mongoDB/strategy';
-import constants from './constants';
+'use strict';
 
-var updateStrategy = (gameId) => {
+const Game = require('../models/mongoDB/game')
+const Prediction = require('../models/mongoDB/prediction')
+const Strategy = require('../models/mongoDB/strategy')
+const constants = require('./constants')
 
-    return new Promise( async (resolve, reject) => {
-        try {
+const { TOSS_WINNER, TOSS_LOSER, BATTING_FIRST, BOWLING_FIRST } = constants.STRATEGY
 
-            var gameData = await Game.findById(gameId)
-            if (gameData.toss == null) {
-                resolve()
-            }
+// Re-make every strategy bot's prediction from the toss and batting order.
+const updateStrategy = async (gameId) => {
+	const game = await Game.findById(gameId)
+	const otherTeam = (team) => team && (String(team) === String(game.team1) ? game.team2 : game.team1)
+	const picks = {
+		[TOSS_WINNER]: game.toss,
+		[TOSS_LOSER]: otherTeam(game.toss),
+		[BATTING_FIRST]: game.battingFirst,
+		[BOWLING_FIRST]: otherTeam(game.battingFirst),
+	}
 
-            var battingSecond = gameData.battingFirst.toString() == gameData.team1.toString()? gameData.team2 : gameData.team1
-            var tossLoser = gameData.toss.toString() == gameData.team1.toString()? gameData.team2 : gameData.team1
-
-            var allStrategies = await Strategy.find()
-            for(var strategyObj of allStrategies) {
-                await Prediction.updateMany(
-                    {
-                        userUID: strategyObj.userUID,
-                        gameId: gameId
-                    },
-                    {
-                        isConsidered: false
-                    }
-                )
-
-                var strategyPrediction 
-                if (strategyObj.typeOfStrategy == constants.STRATEGY.TOSS_WINNER) {
-                    strategyPrediction = gameData.toss
-                } else if (strategyObj.typeOfStrategy == constants.STRATEGY.TOSS_LOSER) {
-                    strategyPrediction = tossLoser
-                } else if (strategyObj.typeOfStrategy == constants.STRATEGY.BATTING_FIRST) {
-                    strategyPrediction = gameData.battingFirst
-                } else if (strategyObj.typeOfStrategy == constants.STRATEGY.BOWLING_FIRST) {
-                    strategyPrediction = battingSecond
-                } else {
-                    continue
-                }
-
-                var predictionObj = new Prediction({
-                    confidence: strategyObj.confidence,
-                    predictedTeamId: strategyPrediction,
-                    userUID: strategyObj.userUID,
-                    gameId: gameId,
-                    isStrategy: true
-                })
-                
-                await predictionObj.save()
-            }
-
-            resolve()
-
-        } catch (err) {
-            reject(`Error in updating strategy ${err}`)
-        }
-    })
-
+	for (const strategy of await Strategy.find()) {
+		await Prediction.updateMany({ userUID: strategy.userUID, gameId }, { isConsidered: false })
+		const predictedTeamId = picks[strategy.typeOfStrategy]
+		if (!predictedTeamId) continue
+		await Prediction.create({
+			confidence: strategy.confidence,
+			predictedTeamId,
+			userUID: strategy.userUID,
+			gameId,
+			isStrategy: true,
+		})
+	}
 }
 
-export default updateStrategy
+module.exports = updateStrategy

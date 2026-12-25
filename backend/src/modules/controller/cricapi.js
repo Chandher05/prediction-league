@@ -1,8 +1,8 @@
-import Teams from '../../models/mongoDB/team';
-import Game from '../../models/mongoDB/game';
-import constants from '../../utils/constants';
-import config from '../../../config';
-const axios = require('axios');
+const Teams = require('../../models/mongoDB/team');
+const Game = require('../../models/mongoDB/game');
+const constants = require('../../utils/constants');
+const { cricapi, canonicalName, teamFinder } = require('../../utils/cricapi');
+const teamNames = require('../../utils/teamNames');
 
 // parse a date string from CricAPI which is in GMT (e.g. "2026-04-04T10:00:00")
 // If the string lacks a timezone suffix, append 'Z' to force UTC parsing.
@@ -23,9 +23,7 @@ function parseGMTDate(dateStr) {
 exports.getSeriesId = async (req, res) => {
 	try {
 
-		const url = `https://api.cricapi.com/v1/series?apikey=${config.cricapi.key}&&offset=0`;
-		const apiRes = await axios.get(url);
-		const body = apiRes.data || {};
+		const body = await cricapi('series', { offset: 0 });
 		
         const rawList = body.data || body.series || [];
         const seen = new Set();
@@ -67,15 +65,7 @@ exports.validateAndAddTeams = async (req, res) => {
 				.send('seriesId is required');
 		}
 
-		const url = `https://api.cricapi.com/v1/series_info?apikey=${config.cricapi.key}&id=${seriesId}`;
-		const apiRes = await axios.get(url);
-		const body = apiRes.data || {};
-
-		if (body.status && String(body.status).toLowerCase() === 'failure') {
-			return res
-				.status(constants.STATUS_CODE.BAD_REQUEST_ERROR_STATUS)
-				.send('Invalid series id');
-		}
+		const body = await cricapi('series_info', { id: seriesId });
 
 		const matchList = (body.data && body.data.matchList) || body.matchList || [];
 		const teamSet = new Set();
@@ -87,13 +77,10 @@ exports.validateAndAddTeams = async (req, res) => {
 			}
 		}
 
-		// Load known team name mappings
-		const teamNames = require('../../utils/teamNames');
-
 		const missing = [];
 		const teamsToAdd = [];
 		for (const fullName of Array.from(teamSet)) {
-			const mapping = teamNames[fullName];
+			const mapping = Object.values(teamNames).find((team) => canonicalName(team.fullName) === canonicalName(fullName));
 			if (!mapping) {
 				missing.push(fullName);
 			} else {
@@ -153,9 +140,7 @@ exports.getGames = async (req, res) => {
 				.send('seriesId is required');
 		}
 
-		const url = `https://api.cricapi.com/v1/series_info?apikey=${config.cricapi.key}&id=${seriesId}`;
-		const apiRes = await axios.get(url);
-		const body = apiRes.data || {};
+		const body = await cricapi('series_info', { id: seriesId });
 
 		const matchList = (body.data && body.data.matchList) || body.matchList || [];
 		const results = [];
@@ -225,9 +210,7 @@ exports.addGames = async (req, res) => {
 				.send('matchIds (array) is required');
 		}
 
-		const url = `https://api.cricapi.com/v1/series_info?apikey=${config.cricapi.key}&id=${seriesId}`;
-		const apiRes = await axios.get(url);
-		const body = apiRes.data || {};
+		const body = await cricapi('series_info', { id: seriesId });
 
 		const matchList = (body.data && body.data.matchList) || body.matchList || [];
 		const matchMap = new Map();
@@ -236,11 +219,7 @@ exports.addGames = async (req, res) => {
 		}
 
 		// load teams mapping: fullName -> _id
-		const allTeams = await Teams.find();
-		const teamNameToId = {};
-		for (const t of allTeams) {
-			teamNameToId[t.fullName] = t._id;
-		}
+		const findTeam = teamFinder(await Teams.find());
 
 		const added = [];
 		const existing = [];
@@ -250,8 +229,8 @@ exports.addGames = async (req, res) => {
 		const sortable = [];
 		for (const m of matchList) {
 			const startRaw = m && (m.dateTimeGMT || m.date) ? (m.dateTimeGMT || m.date) : null;
-			const d = startRaw ? new Date(startRaw) : null;
-			const ts = d && !isNaN(d.getTime()) ? d.getTime() : Number.MAX_SAFE_INTEGER;
+			const d = parseGMTDate(startRaw);
+			const ts = d ? d.getTime() : Number.MAX_SAFE_INTEGER;
 			if (m && m.id) sortable.push({ id: m.id, ts });
 		}
 		sortable.sort((a, b) => a.ts - b.ts);
@@ -279,8 +258,8 @@ exports.addGames = async (req, res) => {
 			const team1Name = teams[0] || '';
 			const team2Name = teams[1] || '';
 
-			const team1Id = teamNameToId[team1Name];
-			const team2Id = teamNameToId[team2Name];
+			const team1Id = findTeam(team1Name);
+			const team2Id = findTeam(team2Name);
 
 			if (!team1Id || !team2Id || team1Id.toString() === team2Id.toString()) {
 				invalid.push(mid);

@@ -1,10 +1,10 @@
-`use strict`
+'use strict';
 
-import mongoose from 'mongoose'
+const mongoose = require('mongoose');
 
 const Strategy = new mongoose.Schema({
 	userId: {
-        type: mongoose.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         required: true
 	},
 	userUID: {
@@ -21,4 +21,4 @@ const Strategy = new mongoose.Schema({
 	}
 }, { versionKey: false })
 
-export default mongoose.model('strategy', Strategy)
+module.exports = mongoose.model('strategy', Strategy)

@@ -1,6 +1,6 @@
-`use strict`
+'use strict';
 
-import mongoose from 'mongoose'
+const mongoose = require('mongoose');
 
 const Prediction = new mongoose.Schema({
     confidence: {
@@ -8,7 +8,7 @@ const Prediction = new mongoose.Schema({
         required: true
     },
     predictedTeamId: {
-        type: mongoose.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         required: true
     },
     userUID: {
@@ -16,7 +16,7 @@ const Prediction = new mongoose.Schema({
         required: true
     },
     gameId: {
-        type: mongoose.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         required: true
     },
     isConsidered : {
@@ -45,4 +45,4 @@ const Prediction = new mongoose.Schema({
     }
 }, { versionKey: false })
 
-export default mongoose.model('prediction', Prediction)
+module.exports = mongoose.model('prediction', Prediction)

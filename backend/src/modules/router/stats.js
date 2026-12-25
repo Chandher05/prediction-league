@@ -1,7 +1,7 @@
-`use strict`
+'use strict';
 
-import express from 'express';
-import statsController from '../controller/stats';
+const express = require('express');
+const statsController = require('../controller/stats');
 
 const router = express.Router();
 

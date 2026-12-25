@@ -1,6 +1,6 @@
 {
   "short_name": "Prediction League",
-  "name": "Prediction League T20",
+  "name": "Prediction League",
   "icons": [
     {
       "src": "favicon.ico",
@@ -22,6 +22,6 @@
   ],
   "start_url": "/",
   "display": "standalone",
-  "theme_color": "#1e40af",
-  "background_color": "#f8fafc"
+  "theme_color": "#0c1324",
+  "background_color": "#0c1324"
 }

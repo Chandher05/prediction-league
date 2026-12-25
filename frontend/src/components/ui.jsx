@@ -1,0 +1,165 @@
+import { forwardRef, useRef, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
+  Box,
+  Button,
+  Center,
+  Heading,
+  Image,
+  Spinner,
+  Stack,
+  Text,
+  useDisclosure,
+} from "@chakra-ui/react";
+import { DateTime } from "luxon";
+
+export const formatTime = (iso) =>
+  DateTime.fromISO(iso).toFormat("ccc d LLL, h:mm a");
+
+export const Card = forwardRef(function Card(props, ref) {
+  return (
+    <Box
+      ref={ref}
+      bg="surfaceMuted"
+      borderWidth="1px"
+      borderColor="whiteAlpha.200"
+      borderRadius="2xl"
+      p={{ base: 4, md: 5 }}
+      {...props}
+    />
+  );
+});
+
+export function PageHeader({ title, children }) {
+  return (
+    <Box mb={5}>
+      <Heading as="h1" size="lg">
+        {title}
+      </Heading>
+      {children && (
+        <Text mt={1} color="whiteAlpha.700">
+          {children}
+        </Text>
+      )}
+    </Box>
+  );
+}
+
+export function Loading() {
+  return (
+    <Center py={16}>
+      <Spinner size="lg" color="brand.300" label="Loading" />
+    </Center>
+  );
+}
+
+export function Empty({ children }) {
+  return (
+    <Card textAlign="center" py={10}>
+      <Text>{children}</Text>
+    </Card>
+  );
+}
+
+export function ErrorState({ error, onRetry }) {
+  return (
+    <Card textAlign="center" role="alert">
+      <Stack align="center" spacing={3}>
+        <Text>{error.message}</Text>
+        <Button size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      </Stack>
+    </Card>
+  );
+}
+
+// Renders children(data) once a useApi result has data.
+export function Loaded({ api, children }) {
+  if (api.error) return <ErrorState error={api.error} onRetry={api.reload} />;
+  if (api.data === undefined) return <Loading />;
+  return children(api.data);
+}
+
+const IPL_TEAMS = "CSK DC GG GT KKR LSG MI PBKS RCB RR SRH UPW".split(" ");
+
+export function TeamLogo({ team, size = "56px" }) {
+  const folder = IPL_TEAMS.includes(team.shortName) ? "Logo_IPL" : "Logo";
+  const fallback = (
+    <Center
+      boxSize={size}
+      flexShrink={0}
+      borderRadius="full"
+      bg={team.colorCode}
+      color="white"
+      fontWeight="bold"
+      fontSize="sm"
+      textShadow="0 0 3px black"
+      aria-hidden
+    >
+      {team.shortName}
+    </Center>
+  );
+  return (
+    <Image
+      src={`/${folder}/${team.shortName}.png`}
+      alt=""
+      boxSize={size}
+      flexShrink={0}
+      objectFit="contain"
+      fallback={fallback}
+    />
+  );
+}
+
+export function ConfirmButton({
+  title,
+  body,
+  confirmLabel,
+  onConfirm,
+  colorScheme = "red",
+  children,
+  ...buttonProps
+}) {
+  const { isOpen, onOpen, onClose } = useDisclosure();
+  const [busy, setBusy] = useState(false);
+  const cancelRef = useRef();
+  const confirm = async () => {
+    setBusy(true);
+    await onConfirm();
+    setBusy(false);
+    onClose();
+  };
+  return (
+    <>
+      <Button colorScheme={colorScheme} onClick={onOpen} {...buttonProps}>
+        {children}
+      </Button>
+      <AlertDialog
+        isOpen={isOpen}
+        onClose={onClose}
+        leastDestructiveRef={cancelRef}
+        isCentered
+      >
+        <AlertDialogOverlay />
+        <AlertDialogContent bg="surfaceMuted" mx={4}>
+          <AlertDialogHeader>{title}</AlertDialogHeader>
+          <AlertDialogBody>{body}</AlertDialogBody>
+          <AlertDialogFooter>
+            <Button ref={cancelRef} variant="ghost" onClick={onClose} mr={3}>
+              Cancel
+            </Button>
+            <Button colorScheme={colorScheme} isLoading={busy} onClick={confirm}>
+              {confirmLabel}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

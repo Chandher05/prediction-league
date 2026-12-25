@@ -1,12 +1,13 @@
-`use strict`
+'use strict';
 
-import mongoose from 'mongoose'
-import constants from '../../utils/constants'
+const mongoose = require('mongoose');
+const constants = require('../../utils/constants');
 
 const Users = new mongoose.Schema({
 	userUID: {
 		type: String,
 		required: true,
+		unique: true,
 	},
 	username: {
 		type: String,
@@ -62,4 +63,4 @@ const Users = new mongoose.Schema({
     }
 }, { versionKey: false })
 
-export default mongoose.model('users', Users)
+module.exports = mongoose.model('users', Users)

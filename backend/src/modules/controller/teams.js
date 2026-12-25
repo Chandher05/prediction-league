@@ -1,5 +1,5 @@
-import Teams from '../../models/mongoDB/team';
-import constants from '../../utils/constants';
+const Teams = require('../../models/mongoDB/team');
+const constants = require('../../utils/constants');
 
 /**
  * Add an team in database.
@@ -12,7 +12,7 @@ exports.addTeam = async (req, res) => {
 		var existingTeam
 		
 		existingTeam = await Teams.find({
-			uniqueCode: req.body.shortName
+			shortName: req.body.shortName
 		})
 
 		if (existingTeam.length > 0) {
@@ -82,13 +82,10 @@ exports.allTeams = async (req, res) => {
 exports.getTeamById = async (req, res) => {
 	try {
 
-		
-
-
-		
-		return
-
 		let team = await Teams.findById(req.params.teamId)
+		if (!team) {
+			return res.status(constants.STATUS_CODE.NOT_FOUND_STATUS).send("Team not found")
+		}
 		
 		let teamData = {
 				teamId: team._id,

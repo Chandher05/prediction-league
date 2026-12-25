@@ -9,8 +9,11 @@ clientsClaim();
 
 precacheAndRoute(self.__WB_MANIFEST || []);
 
+// API URLs opened directly in the browser must reach the server, not the app shell.
+const API_PATH = /^\/(_|(users|game|prediction|teams|cricapi|stats|rsvp|health)(\/|$))/;
+
 registerRoute(
-  ({ request, url }) => request.mode === "navigate" && !url.pathname.startsWith("/_"),
+  ({ request, url }) => request.mode === "navigate" && !API_PATH.test(url.pathname),
   createHandlerBoundToURL("/index.html")
 );
 
@@ -30,8 +33,5 @@ registerRoute(
   new StaleWhileRevalidate({ cacheName: "static-resources" })
 );
 
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  }
-});
+// The app is a single bundle, so a new version can take over straight away.
+self.skipWaiting();

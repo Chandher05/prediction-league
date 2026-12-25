@@ -1,44 +1,42 @@
-import Strategy from '../../models/mongoDB/strategy';
-import Users from '../../models/mongoDB/users';
-import constants from '../../utils/constants';
-import UpdateLeaderboard from '../../utils/updateLeaderboard';
+const Strategy = require('../../models/mongoDB/strategy');
+const Users = require('../../models/mongoDB/users');
+const constants = require('../../utils/constants');
 
 /**
- * Login user.
+ * Login user. checkAuth has already created the player if they are new.
  * @param  {Object} req request object
  * @param  {Object} res response object
  */
- exports.loginUser = async (req, res) => {
+exports.loginUser = (req, res) =>
+	res.status(constants.STATUS_CODE.CREATED_SUCCESSFULLY_STATUS).send("User login success")
+
+/**
+ * The signed-in player, and the rules the app shows.
+ * @param  {Object} req request object
+ * @param  {Object} res response object
+ */
+exports.me = async (req, res) => {
 	try {
-
-		var existingUser
-		
-		existingUser = await Users.find({
-			userUID: req.body.userUID
-		})
-
-		if (existingUser.length > 0) {
-			return res
-			.status(constants.STATUS_CODE.CREATED_SUCCESSFULLY_STATUS)
-			.send("User login success")
-		}
-
-
-		const userData = new Users({
-			userUID: req.body.userUID,
-			username: req.body.username,
-			email: req.body.email
-		})
-
-		await userData.save()
-
-		UpdateLeaderboard()
-
+		const user = await Users.findOne({ userUID: req.body.userUID })
+		const rules = constants.PREDICTION_INFO
 		return res
-			.status(constants.STATUS_CODE.CREATED_SUCCESSFULLY_STATUS)
-			.send("User created")
+			.status(constants.STATUS_CODE.SUCCESS_STATUS)
+			.send({
+				username: user.username,
+				isAdmin: req.isAdmin,
+				freeHitsRemaining: user.freeHitsRemaining,
+				leavesRemaining: user.leavesRemaining,
+				impactRemaining: user.impactRemaining,
+				rules: {
+					maxLeaves: rules.MAX_LEAVES_PER_PLAYER,
+					maxFreeHits: rules.MAX_FH_PER_PLAYER,
+					maxImpact: rules.MAX_IMPACT_PER_PLAYER,
+					extraLeaveScore: rules.EXTRA_LEAVES_SCORE,
+					impactWindowMinutes: rules.TIME_SINCE_START_FOR_IMPACT
+				}
+			})
 	} catch (error) {
-		console.log(`Error while adding user ${error}`)
+		console.log(`Error in users/me ${error}`)
 		return res
 			.status(constants.STATUS_CODE.INTERNAL_SERVER_ERROR_STATUS)
 			.send(error.message)
@@ -136,34 +134,6 @@ exports.allUsers = async (req, res) => {
 }
 
 /**
- * View user by id.
- * @param  {Object} req request object
- * @param  {Object} res response object
- */
-// exports.getUserById = async (req, res) => {
-// 	try {
-
-// 		let user = await Users.findById(req.params.userUID)
-		
-// 		let userData = {
-// 				userUID: user._id,
-// 				username: user.username,
-// 				uniqueCode: user.uniqueCode,
-// 				isActive: user.isActive
-// 			}
-
-// 		return res
-// 			.status(constants.STATUS_CODE.CREATED_SUCCESSFULLY_STATUS)
-// 			.send(userData)
-// 	} catch (error) {
-// 		console.log(`Error while viewing all users ${error}`)
-// 		return res
-// 			.status(constants.STATUS_CODE.INTERNAL_SERVER_ERROR_STATUS)
-// 			.send(error.message)
-// 	}
-// }
-
-/**
  * Update user.
  * @param  {Object} req request object
  * @param  {Object} res response object
@@ -199,7 +169,7 @@ exports.updateAdmin = async (req, res) => {
 			.send("Cannot update non admin user info")
 		}
 
-		await strategy.findOneAndUpdate(
+		await Strategy.findOneAndUpdate(
 			{
 				userId: req.body.mongoId
 			},

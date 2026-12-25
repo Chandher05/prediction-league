@@ -1,13 +1,14 @@
-`use strict`
+'use strict';
 
-import express from 'express';
-import teamsController from '../controller/teams';
+const express = require('express');
+const teamsController = require('../controller/teams');
+const { requireAdmin } = require('../../auth');
 
 const router = express.Router();
 
-router.post('/add', teamsController.addTeam);
+router.post('/add', requireAdmin, teamsController.addTeam);
 router.get('/all', teamsController.allTeams);
 router.get('/id/:teamId', teamsController.getTeamById);
-router.put('/update', teamsController.updateTeam);
+router.put('/update', requireAdmin, teamsController.updateTeam);
 
 module.exports = router;

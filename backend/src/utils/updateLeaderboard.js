@@ -1,160 +1,36 @@
-import Game from '../models/mongoDB/game';
-import Users from '../models/mongoDB/users';
-import Prediction from '../models/mongoDB/prediction';
-import constants from './constants';
+'use strict';
 
-var updateLeaderboard = async () => {
-    
+const Game = require('../models/mongoDB/game')
+const Users = require('../models/mongoDB/users')
+const Prediction = require('../models/mongoDB/prediction')
+const constants = require('./constants')
+const { computeStandings } = require('./scoring')
 
-		let maxLeavesAllowed = constants.PREDICTION_INFO.MAX_LEAVES_PER_PLAYER
-		let scoreForExtraLeaves = constants.PREDICTION_INFO.EXTRA_LEAVES_SCORE
-		
-		let allUsersData = await Users.find({
-			isActive: true
-		})
+const { MAX_LEAVES_PER_PLAYER, MAX_FH_PER_PLAYER, MAX_IMPACT_PER_PLAYER } = constants.PREDICTION_INFO
 
-	
-		let allCompletedGames = await Game.find({
-			winner: {
-				$ne: null
-			}
-		})
+const updateLeaderboard = async () => {
+	const users = await Users.find({ isActive: true })
+	const games = await Game.find({ winner: { $ne: null } }).sort('startTime gameNumber')
+	const predictions = await Prediction.find({ gameId: { $in: games.map((game) => game._id) }, isConsidered: true })
+	const standings = computeStandings(users.map((user) => user.userUID), games, predictions)
 
-		let allWinners = []
-		let predictionsByGame = {}
-		let allPredictions
-		for (var game of allCompletedGames) {
-			allWinners.push(game.winner)
+	users.sort((a, b) => standings[a.userUID].score - standings[b.userUID].score)
 
-			allPredictions = await Prediction.find({
-				gameId: game._id,
-				isConsidered: true
-			})
-			predictionsByGame[game._id] = {}
-
-			for (let prediction of allPredictions) {
-				predictionsByGame[game._id][prediction.userUID] = {
-					predictionId: prediction._id,
-					confidence: prediction.confidence,
-					predictedTeam: prediction.predictedTeamId,
-					isImpact: prediction.isImpact,
-				}
-			}
+	let position = 1
+	for (const user of users) {
+		const { score, leavesTaken, freeHitsUsed, impactsUsed } = standings[user.userUID]
+		const update = { totalScore: score }
+		// isAdmin marks a strategy bot, which has no place on the table
+		if (!user.isAdmin) {
+			update.positionOnLeaderoard = position++
+			update.leavesRemaining = Math.max(0, MAX_LEAVES_PER_PLAYER - leavesTaken)
+			update.freeHitsRemaining = Math.max(0, MAX_FH_PER_PLAYER - freeHitsUsed)
 		}
-
-		let allPredictionsByUsers = []
-		let freeHitsTakenByUser = {}
-		let impactsTakenByUser = {}
-		
-		for (var user of allUsersData) {
-			freeHitsTakenByUser[user.userUID] = 0
-		}
-		for (var user of allUsersData) {
-			impactsTakenByUser[user.userUID] = 0
-		}
-		let prediction, predictedTeam, winner, leavesRemaining, leavesTaken = 0, totalScore = 0, totalGames = 0, extraLeavesTaken = 0
-		for (var user of allUsersData) {
-			leavesTaken = 0
-			totalScore = 0
-			totalGames = 0
-			extraLeavesTaken = 0
-
-			for (game of allCompletedGames) {
-
-
-				if (user.userUID in predictionsByGame[game._id]) {
-	
-					totalGames += 1
-
-					prediction = predictionsByGame[game._id][user.userUID].confidence
-					predictedTeam = predictionsByGame[game._id][user.userUID].predictedTeam.toString()
-					winner = game.winner.toString()
-					if (predictionsByGame[game._id][user.userUID].isImpact) {
-						impactsTakenByUser[user.userUID] += 1
-					}
-					if (prediction === "FH" && freeHitsTakenByUser[user.userUID] < constants.PREDICTION_INFO.MAX_FH_PER_PLAYER) {
-						if (predictedTeam === winner) {
-							prediction = 0
-						} else {
-							prediction = 50
-						}
-						freeHitsTakenByUser[user.userUID] += 1
-					} else if (prediction === "FH" && predictedTeam === winner.toString()) {			
-						prediction = 0
-						freeHitsTakenByUser[user.userUID] += 1
-					} else if (prediction === "FH") {			
-						prediction = 100
-						freeHitsTakenByUser[user.userUID] += 1
-					} else if (predictedTeam === winner.toString()) {
-						prediction = 100 - prediction
-					} 
-					
-					prediction = prediction / 100
-					totalScore = totalScore + (prediction * prediction)
-
-				} else {
-					leavesTaken += 1
-				}
-				// console.log(user.username + "----" + predictedTeam + "------" + winner + "-----" + predictionsByGame[game._id][user.userUID].confidence + "-----" + prediction)
-				
-			}
-
-			if (leavesTaken > maxLeavesAllowed) {
-				extraLeavesTaken = leavesTaken - maxLeavesAllowed
-				totalScore = totalScore + (scoreForExtraLeaves * extraLeavesTaken)
-				leavesRemaining = 0
-			} else {
-				leavesRemaining = maxLeavesAllowed - leavesTaken
-			}
-
-
-			allPredictionsByUsers.push({
-				userUID: user.userUID,
-				username: user.username,
-				isAdmin: user.isAdmin,
-				score: (totalScore / (totalGames + extraLeavesTaken)).toFixed(7),
-				leavesRemaining: leavesRemaining
-			})
-		}
-
-		allPredictionsByUsers.sort(function(a,b) {
-			return a.score - b.score
-		})
-
-
-		var position = 1, obj, freeHitsRemainingForUser, impactsRemainingForUser
-		
-		for (obj of allPredictionsByUsers) {
-			if (isNaN(obj.score)) {
-				obj.score = 0
-			}
-			freeHitsRemainingForUser = Math.max(0, constants.PREDICTION_INFO.MAX_FH_PER_PLAYER - freeHitsTakenByUser[obj.userUID])
-			impactsRemainingForUser = Math.max(0, constants.PREDICTION_INFO.MAX_IMPACT_PER_PLAYER - impactsTakenByUser[obj.userUID])
-			if (obj.isAdmin) {
-				await Users.findOneAndUpdate(
-					{
-						userUID: obj.userUID
-					}, 
-					{
-						totalScore: obj.score,
-					}
-				)
-			} else {
-				await Users.findOneAndUpdate(
-					{
-						userUID: obj.userUID
-					}, 
-					{
-						positionOnLeaderoard: position,
-						totalScore: obj.score,
-						leavesRemaining: obj.leavesRemaining,
-						freeHitsRemaining: freeHitsRemainingForUser,
-						impactRemaining: impactsRemainingForUser
-					}
-				)
-				position += 1
-			}
-		}
+		const change = { $set: update }
+		// $min so that "disable impact for all users" is not undone by the next result
+		if (!user.isAdmin) change.$min = { impactRemaining: Math.max(0, MAX_IMPACT_PER_PLAYER - impactsUsed) }
+		await Users.updateOne({ _id: user._id }, change)
+	}
 }
 
-export default updateLeaderboard;
+module.exports = updateLeaderboard

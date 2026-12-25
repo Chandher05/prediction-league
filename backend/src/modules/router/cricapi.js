@@ -1,7 +1,7 @@
-`use strict`
+'use strict';
 
-import express from 'express';
-import teamsController from '../controller/cricapi';
+const express = require('express');
+const teamsController = require('../controller/cricapi');
 
 const router = express.Router();
 

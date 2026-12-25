@@ -1,8 +1,9 @@
-import Game from '../../models/mongoDB/game';
-import Prediction from '../../models/mongoDB/prediction';
-import Team from '../../models/mongoDB/team';
-import Users from '../../models/mongoDB/users';
-import constants from '../../utils/constants';
+const Game = require('../../models/mongoDB/game');
+const Prediction = require('../../models/mongoDB/prediction');
+const Team = require('../../models/mongoDB/team');
+const Users = require('../../models/mongoDB/users');
+const constants = require('../../utils/constants');
+const config = require('../../config');
 
 /**
  * Login user.
@@ -55,8 +56,8 @@ import constants from '../../utils/constants';
 			predictionData = []
 			for (var prediction of predictionForGame) {
 				predictionData.push({
-					username: userObj[prediction.userUID].username,
-					predictedTeam: teamObj[prediction.predictedTeamId].fullName,
+					username: userObj[prediction.userUID]?.username || 'Former player',
+					predictedTeam: teamObj[prediction.predictedTeamId]?.fullName || '',
 					confidence: prediction.confidence,
 					predictionTime: prediction.predictionTime,
 					isConsidered: prediction.isConsidered
@@ -338,8 +339,6 @@ exports.currentGamePredictions = async (req, res) => {
  exports.getMessage = async (req, res) => {
 	try {
 
-		let upcomingGame = await exports.getUpcomingGame();
-		let currentGame = await exports.getCurrentGame();
 		let message = await exports.getLeaderboardMessage();
 
 		return res
@@ -387,50 +386,19 @@ exports.getUpcomingGame = async () => {
 }
 
 /**
- * Get current (ongoing/recent) Game within last two hours.
- * @returns {Object} currentGame
- */
-exports.getCurrentGame = async () => {
-	const allTeams = await Team.find()
-
-	const teamObj = {}
-	for (const team of allTeams) {
-		teamObj[team._id] = team
-	}
-
-	const now = new Date()
-	const twoHoursAgo = new Date(now.getTime() - 2 * 60 * 60 * 1000)
-
-	const game = await Game.findOne({
-		startTime: { $gte: twoHoursAgo, $lte: now }
-	}).sort({ startTime: -1 })
-
-	if (!game) return {}
-
-	return {
-		gameId: game._id,
-		gameNumber: game.gameNumber,
-		teamsPlaying: [
-			teamObj[game.team1] ? teamObj[game.team1].fullName : '',
-			teamObj[game.team2] ? teamObj[game.team2].fullName : ''
-		],
-		startTime: game.startTime,
-	}
-}
-
-/**
  * Get leaderboard message.
  * @returns {String} message
  */
 exports.getLeaderboardMessage = async () => {
 	
 	const lastCompletedGame = await exports.getLastCompletedGame();
+	if (!lastCompletedGame.gameNumber) return exports.getUpcomingGameMessage();
 	let message = `📊 Leaderboard update after Game ${lastCompletedGame.gameNumber} - ${lastCompletedGame.teamsPlaying[0]} vs ${lastCompletedGame.teamsPlaying[1]}`
-	const leaderboardData = await exports.getLeaderboardData();
+	const leaderboardData = (await exports.getLeaderboardData()).filter((player) => !player.isAdmin);
 
 	for (var player of leaderboardData) {
 		message += `\n${player.position}. ${player.username} - ${player.score}`;
-		message += `\n   🎯FH:${player.freeHitsRemaining} 💤L:${player.impactRemaining} ⚡IMP:${player.leavesRemaining}`
+		message += `\n   🎯FH:${player.freeHitsRemaining} 💤L:${player.leavesRemaining} ⚡IMP:${player.impactRemaining}`
 	}
 	message += `\n\n ${await exports.getUpcomingGameMessage()}`;
 	return message;
@@ -460,7 +428,7 @@ exports.getUpcomingGameMessage = async () => {
 		message += `\n📍 ${nextGame.teamsPlaying[0]} vs ${nextGame.teamsPlaying[1]}`;
 		message += `\n🕐 ${startStr} IST`;
 		message += `\n🎮 Match #${nextGame.gameNumber}`;
-		message += `\n\nMake your prediction: http://prediction-league.netlify.app/predict`;
+		message += `\n\nMake your prediction: ${config.APPLICATION_URL}/predict`;
 	}
 	return message;
 }

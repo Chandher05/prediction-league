@@ -1,61 +1,64 @@
-# prediction-league
+# Prediction League
 
-Prediction League is a project that we have built to run a league along side a event. To get people to predict who will a particular match in a tournament. 
+Predict who wins each match of a tournament, and how sure you are. The lowest score wins.
 
+One Node service does everything: Express serves the API and the built React app. MongoDB is the only thing it needs.
 
-Frontend - Using React and Chakra UI
-Backend - NodeJs and MongoDB 
+## Run it locally
 
-The project is to make it entertaining to follow a league by having to fight it out in a league who got the most games right and with how much confidence 
-
-
-Frontend ENV
 ```
-REACT_APP_PUBLIC_URL=https://prediction-league.netlify.app/
-REACT_APP_API_BE=https://observant-creation-production.up.railway.app
-REACT_APP_ADMIN_PASSWORD=
-REACT_APP_FIREBASE_API_KEY=
-REACT_APP_FIREBASE_AUTH_DOMAIN=
-REACT_APP_FIREBASE_PROJECT_ID=
-REACT_APP_FIREBASE_STORAGE_BUCKET=
-REACT_APP_FIREBASE_MESSAGING_SENDER_ID=
-REACT_APP_FIREBASE_APP_ID=
+npm run setup
+npm run dev
 ```
 
-Backend ENV
+Open http://localhost:3000 (or run `PORT=3001 npm run dev` if 3000 is taken) and sign in with Google. No database or Firebase setup is needed: `dev` starts a local
+MongoDB with demo teams, games and players. The data is kept in `.mongo-data`; delete that folder to start over.
+
+To see the admin pages, put `ADMIN_EMAILS=you@gmail.com` in `backend/.env`.
+
+`npm test` runs the backend tests.
+
+## Deploy to Railway
+
+One service, with its root directory set to `/`. `railway.json` has the build, start and health check.
+
+| Variable | Needed | What it is |
+|---|---|---|
+| `MONGODB_URL` | yes | MongoDB connection string |
+| `ADMIN_EMAILS` | yes | Comma-separated Google emails that can use the admin pages |
+| `CRICAPI_KEY` | no | Key from https://cricketdata.org. Turns on series import and automatic results |
+| `PREDICTION_PASSWORD` | no | Extra password an admin must enter to add a prediction for a player |
+| `APPLICATION_URL` | no | Address used in shared messages. Defaults to the Railway domain |
+
+Add the Railway domain in Firebase console > Authentication > Settings > Authorized domains, or Google sign-in is refused.
+
+## Start a new season
+
+1. Point `MONGODB_URL` at a new database name and redeploy.
+2. Open Admin > CricAPI, pick the series, validate and add its teams, then add the games.
+
+Without CricAPI, set `MONGODB_URL` in `backend/.env` and load a CSV of fixtures:
+
 ```
-MONGODB_URL=
-PORT=8000
-CRICAPI_KEY=
-PREDICTION_PASSWORD=
+cd backend
+node scripts/import.js teams
+node scripts/import.js games fixtures.csv 2027
 ```
 
-## Load data using admin page
-1. Redeploy backend by changing DB name or mongo url
-2. Login to Admin Page
-3. Select series to be loaded
-4. Validate and Add Teams
-5. Add all games
-
-## Load data using cric api
-1. Create database on atlas
-2. Get connection URL from atlas and update MONGODB_URL on backend .env
-3. Start backend server 
-4. Get API KEY from https://cricketdata.org/
-5. Add API Key in backend env as CRICAPI_KEY
-6. Use API key in the script and add teams using [cricapi-add-teams.py](cricapi-add-teams.py)
-7. Add series id used in this script to backend env as SERIES_ID
-8. Use Cric API key and add teams using [cricapi-add-games.py](cricapi-add-games.py)
-
-
-## Load data manually
-1. Create database on atlas
-2. Add teams using add-teams.py
-3. Sample CSV
 ```
 No,Date,Month,Match,Time (IST)
 22,8,Apr,Chennai Super Kings vs Kolkata Knight Riders,19:30
-23,9,Apr,Punjab Kings vs Sunrisers Hyderabad,19:30
 ```
-4. Update year and/or time in getStartTime method
-5. Add games using add-games.py
+
+## Scoring
+
+Your score is the average over your games. With confidence `c`:
+
+| | Right | Wrong |
+|---|---|---|
+| Confidence 51-100 | ((100 - c) / 100)² | (c / 100)² |
+| Free hit, first 2 | 0 | 0.25 |
+| Free hit after that | 0 | 1 |
+
+- Skips: 5 games are free. Each one after that counts as 0.35.
+- Impact: twice a season you can switch teams, at the same confidence, in the first 30 minutes of a match.

@@ -1,5 +1,5 @@
-import rsvp from '../../models/mongoDB/rsvp';
-import constants from '../../utils/constants';
+const rsvp = require('../../models/mongoDB/rsvp');
+const constants = require('../../utils/constants');
 
 /**
  * Get rsvp.

@@ -1,6 +1,6 @@
-`use strict`
+'use strict';
 
-import mongoose from 'mongoose'
+const mongoose = require('mongoose');
 
 const Game = new mongoose.Schema({
     gameNumber: {
@@ -8,11 +8,11 @@ const Game = new mongoose.Schema({
         required: true
     },
     team1: {
-        type: mongoose.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         required: true
     },
     team2: {
-        type: mongoose.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
         required: true
     },
     startTime: {
@@ -24,13 +24,13 @@ const Game = new mongoose.Schema({
         default: ""
 	},
     toss: {
-        type: mongoose.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
     },
     battingFirst: {
-        type: mongoose.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
     },
     winner: {
-        type: mongoose.Types.ObjectId,
+        type: mongoose.Schema.Types.ObjectId,
     },
     matchEnded: {
         type: Boolean,
@@ -39,4 +39,4 @@ const Game = new mongoose.Schema({
     }
 }, { versionKey: false })
 
-export default mongoose.model('game', Game)
+module.exports = mongoose.model('game', Game)
