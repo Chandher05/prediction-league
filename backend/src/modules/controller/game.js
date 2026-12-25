@@ -124,7 +124,8 @@ exports.scheduledGames = async (req, res) => {
 		for (var prediction of myPredictions) {
 			myPredictionByGame[prediction.gameId] = {
 				confidence: prediction.confidence,
-				predictedTeamId: prediction.predictedTeamId
+				predictedTeamId: prediction.predictedTeamId,
+				predictionTime: prediction.predictionTime
 			}
 		}
 

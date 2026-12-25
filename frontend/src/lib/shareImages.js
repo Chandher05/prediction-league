@@ -215,12 +215,22 @@ export async function buildPredictionsImage(predictions, gameLabel) {
   }).format(new Date());
   ctx.fillText(`Generated on ${istDate} IST`, 56, 172);
 
+  const pickedAt = new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Kolkata",
+  });
+
   const tableX = 0;
   const tableY = 206;
   const columns = [
-    { label: "Name", width: 380 },
-    { label: "Team", width: 430 },
-    { label: "Prediction", width: 270 },
+    { label: "Name", width: 300 },
+    { label: "Team", width: 310 },
+    { label: "Prediction", width: 200 },
+    { label: "Picked (IST)", width: 270 },
   ];
   const tableWidth = width;
 
@@ -275,6 +285,7 @@ export async function buildPredictionsImage(predictions, gameLabel) {
       p.username || "-",
       p.prediction?.predictedTeam?.fullName || "-",
       `${p.prediction?.confidence || "-"}${p.prediction?.isImpact ? " - IMP" : ""}`,
+      p.prediction?.predictionTime ? pickedAt.format(new Date(p.prediction.predictionTime)) : "-",
     ];
 
     let cx = tableX;
@@ -282,7 +293,7 @@ export async function buildPredictionsImage(predictions, gameLabel) {
     ctx.font = "22px Arial";
     vals.forEach((v, i) => {
       const txt = String(v);
-      const limit = i === 0 ? 24 : 20;
+      const limit = i === 0 ? 22 : 20;
       const trimmed = txt.length > limit ? `${txt.slice(0, limit - 1)}...` : txt;
       ctx.fillText(trimmed, cx + 16, y + 36);
       cx += columns[i].width;

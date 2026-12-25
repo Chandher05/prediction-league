@@ -62,7 +62,7 @@ export default function HallOfFame() {
         {SEASONS.map(({ winners, year, event }) => (
           <Card key={`${event}-${year}`}>
             <Flex justify="space-between" mb={3}>
-              <Text fontWeight="bold" color="brand.200">
+              <Text fontFamily="heading" fontWeight="bold" fontSize="xl" color="brand.200">
                 {event}
               </Text>
               <Text>{year}</Text>

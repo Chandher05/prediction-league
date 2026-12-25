@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Alert, AlertIcon, Button, Center, Heading, Stack, Text } from "@chakra-ui/react";
+import { Alert, AlertIcon, Button, Center, Heading, HStack, Stack, Text } from "@chakra-ui/react";
 import { signInWithGoogle } from "../../Firebase/config";
 import { LEAGUE_NAME } from "../../lib/constants";
-import { Card } from "../../components/ui";
+import { Card, TeamLogo } from "../../components/ui";
 
 const messageFor = (error) => {
   if (error.code === "auth/popup-blocked")
@@ -32,7 +32,12 @@ export default function Login() {
     <Center as="main" minH="100vh" p={4}>
       <Card maxW="md" w="full" p={8} textAlign="center">
         <Stack spacing={6}>
-          <Heading as="h1" size="xl">
+          <HStack justify="center" spacing={-2} aria-hidden>
+            {["CSK", "MI", "RCB", "KKR", "RR"].map((shortName) => (
+              <TeamLogo key={shortName} team={{ shortName }} size="60px" />
+            ))}
+          </HStack>
+          <Heading as="h1" fontSize="5xl" lineHeight="1">
             {LEAGUE_NAME}
           </Heading>
           <Text fontSize="lg">

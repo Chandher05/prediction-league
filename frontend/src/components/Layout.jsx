@@ -74,17 +74,16 @@ export default function Layout({ children }) {
         zIndex="docked"
       >
         <Flex maxW="5xl" mx="auto" px={4} minH="56px" align="center" justify="space-between">
-          <Text fontWeight="bold" fontSize="lg" color="brand.200">
+          <Text fontFamily="heading" fontWeight="bold" fontSize="2xl" color="white">
             {LEAGUE_NAME}
           </Text>
           <Flex as="nav" aria-label="Main" display={{ base: "none", md: "flex" }}>
             <Tabs />
           </Flex>
           <Text
-            display={{ base: "block", md: "none" }}
             fontSize="sm"
             color="whiteAlpha.700"
-            maxW="45%"
+            maxW={{ base: "45%", md: "160px" }}
             isTruncated
           >
             {me.data?.username}

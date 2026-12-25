@@ -7,12 +7,21 @@ import {
   FormControl,
   FormLabel,
   Select,
+  SimpleGrid,
   Stack,
   Text,
 } from "@chakra-ui/react";
 import { DownloadIcon } from "@chakra-ui/icons";
 import { useAction, useApi } from "../../api/hooks";
-import { Card, Empty, Loaded, PageHeader, TeamLogo, formatTime } from "../../components/ui";
+import {
+  Card,
+  Empty,
+  Loaded,
+  PageHeader,
+  PickTime,
+  TeamLogo,
+  formatTime,
+} from "../../components/ui";
 import { buildPredictionsImage, shareImage } from "../../lib/shareImages";
 
 export default function Results() {
@@ -65,8 +74,8 @@ function ResultCard({ game }) {
             const won = team._id === game.winner?._id;
             return (
               <Flex key={team._id} align="center">
-                <TeamLogo team={team} size="28px" />
-                <Text ml={2} fontWeight={won ? "bold" : "normal"} color={won ? "white" : undefined}>
+                <TeamLogo team={team} size="36px" />
+                <Text ml={3} fontFamily="heading" fontSize="xl" lineHeight="1.1" fontWeight={won ? "bold" : "normal"} color={won ? "white" : undefined}>
                   {team.fullName}
                 </Text>
                 {won && (
@@ -86,7 +95,7 @@ function ResultCard({ game }) {
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? "Hide" : "Picks"}
+          {open ? "Hide" : "See picks"}
         </Button>
       </Flex>
       {!game.winner?._id && (
@@ -109,38 +118,17 @@ function GamePicks({ game }) {
           picks.length === 0 ? (
             <Text>Nobody picked this game.</Text>
           ) : (
-            <Stack spacing={4}>
-              {[game.team1, game.team2].map((team) => {
-                const backers = picks.filter(
-                  (pick) => pick.prediction.predictedTeam._id === team._id
-                );
-                return (
-                  <Box key={team._id}>
-                    <Text fontWeight="bold" color="white" mb={1}>
-                      {team.shortName}: {backers.length}
-                    </Text>
-                    {backers.map((pick) => (
-                      <Flex
-                        key={pick.prediction.predictionId}
-                        justify="space-between"
-                        py={1}
-                        borderBottomWidth="1px"
-                        borderColor="whiteAlpha.100"
-                      >
-                        <Text fontSize="sm" isTruncated>
-                          {pick.username}
-                        </Text>
-                        <Text fontSize="sm" flexShrink={0} ml={3}>
-                          {pick.prediction.isImpact && "Switched · "}
-                          {pick.prediction.confidence === "FH"
-                            ? "Free hit"
-                            : `${pick.prediction.confidence}%`}
-                        </Text>
-                      </Flex>
-                    ))}
-                  </Box>
-                );
-              })}
+            <Stack spacing={5}>
+              <PickSplit game={game} picks={picks} />
+              <SimpleGrid columns={{ base: 1, md: 2 }} spacing={5}>
+                {[game.team1, game.team2].map((team) => (
+                  <Backers
+                    key={team._id}
+                    team={team}
+                    picks={picks.filter((pick) => pick.prediction.predictedTeam._id === team._id)}
+                  />
+                ))}
+              </SimpleGrid>
               <Button
                 size="sm"
                 variant="ghost"
@@ -163,6 +151,50 @@ function GamePicks({ game }) {
           )
         }
       </Loaded>
+    </Box>
+  );
+}
+
+function PickSplit({ game, picks }) {
+  return (
+    <Flex h="10px" borderRadius="full" overflow="hidden" aria-hidden>
+      {[game.team1, game.team2].map((team) => (
+        <Box
+          key={team._id}
+          bg={team.colorCode}
+          flex={picks.filter((pick) => pick.prediction.predictedTeam._id === team._id).length}
+        />
+      ))}
+    </Flex>
+  );
+}
+
+function Backers({ team, picks }) {
+  return (
+    <Box>
+      <Text fontFamily="heading" fontWeight="bold" fontSize="xl" color="white" mb={1}>
+        {team.shortName}: {picks.length} {picks.length === 1 ? "pick" : "picks"}
+      </Text>
+      {picks.map(({ username, prediction }) => (
+        <Flex
+          key={prediction.predictionId}
+          justify="space-between"
+          align="center"
+          py={2}
+          borderTopWidth="1px"
+          borderColor="whiteAlpha.200"
+        >
+          <Box minW={0}>
+            <Text color="white" isTruncated>
+              {username}
+            </Text>
+            <PickTime time={prediction.predictionTime} isImpact={prediction.isImpact} />
+          </Box>
+          <Text flexShrink={0} ml={3} fontFamily="heading" fontWeight="bold" fontSize="xl" color="white">
+            {prediction.confidence === "FH" ? "Free hit" : `${prediction.confidence}%`}
+          </Text>
+        </Flex>
+      ))}
     </Box>
   );
 }

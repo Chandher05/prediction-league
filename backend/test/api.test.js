@@ -105,9 +105,14 @@ test('predict, see it, then leave', async () => {
 	assert.equal(games[0].myPrediction, null)
 	const body = { gameId: games[0].gameId, predictedTeamId: games[0].team2._id, confidence: '75' }
 	assert.equal((await call('player', '/prediction/new', 'POST', { ...body, confidence: '50' })).status, 409)
-	assert.equal((await call('player', '/prediction/new', 'POST', body)).status, 201)
+	const created = await call('player', '/prediction/new', 'POST', body)
+	assert.equal(created.status, 201)
+	const { predictionTime } = created.data
+	assert.ok(Date.now() - new Date(predictionTime) < 10000)
 	const mine = async () => (await call('player', '/game/scheduled')).data[0].myPrediction
-	assert.deepEqual(await mine(), { confidence: '75', predictedTeamId: games[0].team2._id })
+	assert.deepEqual(await mine(), { confidence: '75', predictedTeamId: games[0].team2._id, predictionTime })
+	const row = async () => (await call('player', '/prediction/user')).data.predictions.find((p) => p.gameId === games[0].gameId)
+	assert.equal((await row()).predictionTime, predictionTime)
 
 	const hidden = await call('player', `/prediction/sorted/game/${games[0].gameId}`)
 	assert.equal(hidden.status, 403)
@@ -115,6 +120,7 @@ test('predict, see it, then leave', async () => {
 
 	assert.equal((await call('player', '/prediction/new', 'POST', { ...body, confidence: 'L' })).status, 201)
 	assert.equal(await mine(), null)
+	assert.equal((await row()).predictionTime, null)
 
 	const { data: { predictions } } = await call('player', '/prediction/user')
 	assert.ok(predictions.every((row) => row.gameId && row.startTime))
@@ -123,6 +129,7 @@ test('predict, see it, then leave', async () => {
 	const shown = await call('player', `/prediction/sorted/game/${started._id}`)
 	assert.equal(shown.status, 201)
 	assert.ok(shown.data.length > 0)
+	assert.ok(shown.data.every((pick) => pick.prediction.predictionTime))
 })
 
 test('trends end in the same order as the leaderboard', async () => {

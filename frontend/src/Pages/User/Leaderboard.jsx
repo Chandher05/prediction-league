@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Box,
   Button,
+  Flex,
   HStack,
   Stack,
   Table,
@@ -39,6 +40,7 @@ function Standings({ rows }) {
   const completed = useApi("/game/completed");
   const [run, sharing] = useAction();
   const players = rows.filter((row) => !row.isAdmin);
+  const me = players.find((row) => row.isMe);
   const shown = showStrategies ? rows : players;
   const last = (completed.data || []).filter((game) => game.winner?._id).pop();
 
@@ -56,6 +58,25 @@ function Standings({ rows }) {
 
   return (
     <Stack spacing={4}>
+      {me && (
+        <Card bg="brand.800" borderColor="brand.600">
+          <Flex align="center">
+            <Text fontFamily="heading" fontWeight="bold" fontSize="5xl" lineHeight="1" color="brand.200">
+              #{me.position}
+            </Text>
+            <Box ml={4}>
+              <Text fontWeight="bold" color="white">
+                Your score is {Number(me.score).toFixed(5)}
+              </Text>
+              <Text fontSize="sm">
+                {me.position === 1
+                  ? `You're leading ${players.length} players.`
+                  : `${(me.score - players[0].score).toFixed(5)} behind ${players[0].username} in first.`}
+              </Text>
+            </Box>
+          </Flex>
+        </Card>
+      )}
       {last && (
         <Text fontSize="sm">
           After game {last.gameNumber}: {last.team1.shortName} v {last.team2.shortName}
@@ -77,7 +98,7 @@ function Standings({ rows }) {
         )}
       </HStack>
       <Card p={0} overflow="hidden">
-        <Table size="sm" sx={{ tableLayout: "fixed", "th, td": { px: { base: 2, md: 4 }, py: 3 } }}>
+        <Table size="sm" sx={{ tableLayout: "fixed", fontVariantNumeric: "tabular-nums", "th, td": { px: { base: 2, md: 4 }, py: 3 } }}>
           <Thead>
             <Tr>
               <Th w={{ base: "44px", md: "72px" }}>#</Th>

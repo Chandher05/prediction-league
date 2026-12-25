@@ -1,8 +1,8 @@
-import { Button, Stack, Text } from "@chakra-ui/react";
+import { Button, Flex, Stack, Text } from "@chakra-ui/react";
 import { ChevronRightIcon } from "@chakra-ui/icons";
 import { Link } from "react-router-dom";
 import { useMe } from "../../components/Layout";
-import { PageHeader } from "../../components/ui";
+import { Card, PageHeader } from "../../components/ui";
 import { logout } from "../../Firebase/config";
 
 export default function More() {
@@ -16,20 +16,27 @@ export default function More() {
   return (
     <>
       <PageHeader title="More" />
-      <Stack spacing={3}>
-        {links.map(([to, label]) => (
-          <Button
-            key={to}
-            as={Link}
-            to={to}
-            size="lg"
-            variant="outline"
-            justifyContent="space-between"
-            rightIcon={<ChevronRightIcon />}
-          >
-            {label}
-          </Button>
-        ))}
+      <Stack spacing={4}>
+        <Card p={0} overflow="hidden">
+          {links.map(([to, label], index) => (
+            <Flex
+              key={to}
+              as={Link}
+              to={to}
+              align="center"
+              justify="space-between"
+              px={5}
+              minH="60px"
+              fontWeight="semibold"
+              borderTopWidth={index ? "1px" : 0}
+              borderColor="whiteAlpha.200"
+              _hover={{ bg: "whiteAlpha.100" }}
+            >
+              {label}
+              <ChevronRightIcon boxSize={6} color="whiteAlpha.600" />
+            </Flex>
+          ))}
+        </Card>
         <Button size="lg" variant="ghost" colorScheme="red" onClick={logout}>
           Log out
         </Button>

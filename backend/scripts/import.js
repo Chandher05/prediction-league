@@ -83,7 +83,7 @@ const seedDemo = async () => {
 			gameId: game._id,
 			predictedTeamId: (u * 2 + g) % 3 ? game.team1 : game.team2,
 			confidence: (u + g) % 6 === 5 ? 'FH' : String(55 + ((u * 13 + g * 7) % 45)),
-			predictionTime: new Date(game.startTime - HOUR),
+			predictionTime: new Date(game.startTime - HOUR * (1 + u * 4) - g * 7 * 60 * 1000),
 		}))
 	))
 

@@ -21,14 +21,30 @@ import { DateTime } from "luxon";
 export const formatTime = (iso) =>
   DateTime.fromISO(iso).toFormat("ccc d LLL, h:mm a");
 
+export const pickLabel = (confidence) =>
+  confidence === "FH" ? "Free hit" : `${confidence}% sure`;
+
+export function PickTime({ time, isImpact, ...props }) {
+  if (!time) return null;
+  return (
+    <Text fontSize="sm" color="whiteAlpha.700" {...props}>
+      {isImpact ? "Switched" : "Picked"} <time dateTime={time}>{formatTime(time)}</time>
+    </Text>
+  );
+}
+
+// A wash of the team's own colour, light enough to keep white text readable.
+export const teamTint = (team, strength = "55") =>
+  `linear-gradient(170deg, ${team.colorCode}${strength}, ${team.colorCode}14)`;
+
 export const Card = forwardRef(function Card(props, ref) {
   return (
     <Box
       ref={ref}
       bg="surfaceMuted"
       borderWidth="1px"
-      borderColor="whiteAlpha.200"
-      borderRadius="2xl"
+      borderColor="whiteAlpha.100"
+      borderRadius="xl"
       p={{ base: 4, md: 5 }}
       {...props}
     />
@@ -38,7 +54,7 @@ export const Card = forwardRef(function Card(props, ref) {
 export function PageHeader({ title, children }) {
   return (
     <Box mb={5}>
-      <Heading as="h1" size="lg">
+      <Heading as="h1" fontSize={{ base: "3xl", md: "4xl" }} lineHeight="1.1">
         {title}
       </Heading>
       {children && (
@@ -112,6 +128,9 @@ export function TeamLogo({ team, size = "56px" }) {
       boxSize={size}
       flexShrink={0}
       objectFit="contain"
+      bg="white"
+      borderRadius="full"
+      p={`calc(${size} * 0.05)`}
       fallback={fallback}
     />
   );

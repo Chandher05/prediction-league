@@ -96,6 +96,7 @@ exports.addPrediction = async (req, res) => {
 
     return res.status(constants.STATUS_CODE.CREATED_SUCCESSFULLY_STATUS).send({
       predictionId: predictionData._id,
+      predictionTime: predictionData.predictionTime,
     });
   } catch (error) {
     console.log(`Error while adding a prediction ${error}`);
@@ -431,6 +432,7 @@ exports.getPredictionsOfUser = async (req, res) => {
         confidence: prediction.confidence,
         predictedTeam: prediction.predictedTeamId,
         isImpact: prediction.isImpact,
+        predictionTime: prediction.predictionTime,
       };
     }
 
@@ -473,6 +475,7 @@ exports.getPredictionsOfUser = async (req, res) => {
         confidence: confidence,
         predictedTeam: predictedTeam,
         isImpact: isImpact,
+        predictionTime: predictionByGame[game._id]?.predictionTime ?? null,
         winner: game.winner == null ? {} : teamById[game.winner],
       });
     }
@@ -671,6 +674,7 @@ exports.addImpactPrediction = async (req, res) => {
 
     return res.status(constants.STATUS_CODE.CREATED_SUCCESSFULLY_STATUS).send({
       predictionId: predictionData._id,
+      predictionTime: predictionData.predictionTime,
     });
   } catch (error) {
     console.log(`Error while adding a prediction ${error}`);

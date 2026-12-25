@@ -16,7 +16,16 @@ import {
 import { Link } from "react-router-dom";
 import { useApi } from "../../api/hooks";
 import { useMe } from "../../components/Layout";
-import { Card, Empty, Loaded, PageHeader, formatTime } from "../../components/ui";
+import {
+  Card,
+  Empty,
+  Loaded,
+  PageHeader,
+  PickTime,
+  TeamLogo,
+  formatTime,
+  pickLabel,
+} from "../../components/ui";
 import { withPoints } from "../../lib/scoring";
 
 const average = (rows) =>
@@ -65,11 +74,11 @@ function PickList({ data }) {
         <SimpleGrid columns={2} spacing={4}>
           <Stat>
             <StatLabel>Your score</StatLabel>
-            <StatNumber>{Number(data.score || 0).toFixed(4)}</StatNumber>
+            <StatNumber fontFamily="heading" fontSize="4xl" lineHeight="1.1">{Number(data.score || 0).toFixed(4)}</StatNumber>
           </Stat>
           <Stat>
             <StatLabel>Right picks</StatLabel>
-            <StatNumber>
+            <StatNumber fontFamily="heading" fontSize="4xl" lineHeight="1.1">
               {right.length} of {judged.length}
             </StatNumber>
           </Stat>
@@ -126,8 +135,9 @@ function PickRow({ row }) {
   return (
     <Card py={3}>
       <Flex justify="space-between" align="center">
-        <Box minW={0}>
-          <Text fontWeight="bold" color="white">
+        {picked && <TeamLogo team={row.predictedTeam} size="44px" />}
+        <Box minW={0} flex={1} ml={picked ? 3 : 0}>
+          <Text fontFamily="heading" fontWeight="bold" fontSize="xl" lineHeight="1.2" color="white">
             {row.team1.shortName} v {row.team2.shortName}
           </Text>
           <Text fontSize="sm">
@@ -135,14 +145,13 @@ function PickRow({ row }) {
           </Text>
           <Text fontSize="sm">
             {picked
-              ? `You picked ${picked}, ${
-                  row.confidence === "FH" ? "free hit" : `${row.confidence}% sure`
-                }${row.isImpact ? " (switched)" : ""}`
+              ? `${picked}, ${pickLabel(row.confidence)}`
               : row.gameStarted
               ? "You didn't pick"
               : "No pick yet"}
             {row.winner?.shortName && `. ${row.winner.shortName} won.`}
           </Text>
+          <PickTime time={row.predictionTime} isImpact={row.isImpact} />
         </Box>
         {row.gameStarted ? (
           <Box textAlign="right" flexShrink={0} ml={3}>

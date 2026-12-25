@@ -26,8 +26,11 @@ import {
   Empty,
   Loaded,
   PageHeader,
+  PickTime,
   TeamLogo,
   formatTime,
+  pickLabel,
+  teamTint,
 } from "../../components/ui";
 import { costIfRight, costIfWrong } from "../../lib/scoring";
 
@@ -47,9 +50,6 @@ const randomLine = (confidence) => {
   const lines = Number(confidence) >= 70 ? BOLD_LINES : SAVED_LINES;
   return lines[Math.floor(Math.random() * lines.length)];
 };
-
-const pickLabel = (confidence) =>
-  confidence === "FH" ? "Free hit" : `${confidence}% sure`;
 
 export default function Home() {
   const { id } = useParams();
@@ -112,16 +112,26 @@ function Allowance() {
   ];
   return (
     <Box mb={5}>
-      <SimpleGrid columns={3} spacing={2}>
-        {items.map(([label, value]) => (
-          <Card key={label} p={3} textAlign="center">
-            <Text fontSize="2xl" fontWeight="bold" lineHeight="1.2" color="white">
-              {value}
-            </Text>
-            <Text fontSize="xs">{label} left</Text>
-          </Card>
-        ))}
-      </SimpleGrid>
+      <Card p={0}>
+        <SimpleGrid columns={3}>
+          {items.map(([label, value], index) => (
+            <Box
+              key={label}
+              py={3}
+              textAlign="center"
+              borderLeftWidth={index ? "1px" : 0}
+              borderColor="whiteAlpha.200"
+            >
+              <Text fontFamily="heading" fontSize="3xl" fontWeight="bold" lineHeight="1" color="white">
+                {value}
+              </Text>
+              <Text fontSize="xs" mt={1}>
+                {label} left
+              </Text>
+            </Box>
+          ))}
+        </SimpleGrid>
+      </Card>
       <Link as={RouterLink} to="/rules" fontSize="sm" color="brand.200" mt={2} display="inline-block">
         How scoring works
       </Link>
@@ -160,9 +170,9 @@ function ImpactBanner({ showInactive }) {
   };
 
   return (
-    <Card mb={5} borderColor="orange.300" borderWidth="2px">
+    <Card mb={5} borderColor="purple.300" borderWidth="2px">
       <Stack spacing={3}>
-        <Text fontWeight="bold" color="orange.200">
+        <Text fontWeight="bold" color="purple.200">
           Game {game.gameNumber} has started. Changed your mind?
         </Text>
         <Text>
@@ -172,7 +182,7 @@ function ImpactBanner({ showInactive }) {
           {me.impactRemaining} team switches.
         </Text>
         <ConfirmButton
-          colorScheme="orange"
+          colorScheme="purple"
           title={`Switch to ${other.fullName}?`}
           body="You can't undo this."
           confirmLabel="Switch team"
@@ -241,7 +251,10 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
     const pick = { predictedTeamId: teamId, confidence };
     const team = teams.find((item) => item._id === teamId);
     const ok = await run(
-      () => post(pick),
+      async () => {
+        const { predictionTime } = await post(pick);
+        pick.predictionTime = predictionTime;
+      },
       `Saved: ${team.shortName}, ${pickLabel(confidence)}`,
       randomLine(confidence)
     );
@@ -260,7 +273,7 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
   };
 
   return (
-    <Card ref={card} borderColor={isNext || isLinked ? "brand.400" : "whiteAlpha.200"}>
+    <Card ref={card} borderColor={isNext || isLinked ? "brand.400" : "whiteAlpha.100"}>
       <Flex justify="space-between" align="center" wrap="wrap" mb={3}>
         <Text fontSize="sm">
           Game {game.gameNumber} · {formatTime(game.startTime)}
@@ -268,7 +281,7 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
         {isNext && <Countdown startTime={game.startTime} onStarted={onStarted} />}
       </Flex>
 
-      <HStack spacing={3} role="group" aria-label={`Pick the winner of game ${game.gameNumber}`}>
+      <HStack spacing={3} position="relative" role="group" aria-label={`Pick the winner of game ${game.gameNumber}`}>
         {teams.map((team) => {
           const selected = team._id === teamId;
           return (
@@ -278,13 +291,16 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
               flex={1}
               minW={0}
               h="auto"
-              py={3}
+              py={4}
               px={2}
               borderWidth="2px"
               borderRadius="xl"
-              borderColor={selected ? "brand.300" : "whiteAlpha.200"}
-              bg={selected ? "brand.800" : "whiteAlpha.50"}
-              _hover={{ borderColor: "brand.400" }}
+              borderColor={selected ? "brand.200" : "transparent"}
+              bgColor="whiteAlpha.50"
+              bgImage={teamTint(team, selected ? "99" : "44")}
+              opacity={teamId && !selected ? 0.6 : 1}
+              transition="opacity 0.15s, border-color 0.15s"
+              _hover={{ borderColor: selected ? "brand.200" : "whiteAlpha.500", opacity: 1 }}
               aria-pressed={selected}
               aria-label={`${team.fullName} to win`}
               whiteSpace="normal"
@@ -294,8 +310,8 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
               }}
             >
               <Stack align="center" spacing={2}>
-                <TeamLogo team={team} />
-                <Text fontWeight="bold" color="white">
+                <TeamLogo team={team} size="68px" />
+                <Text fontFamily="heading" fontWeight="bold" fontSize="2xl" lineHeight="1" color="white">
                   {team.shortName}
                 </Text>
                 <Text fontSize="xs" fontWeight="normal" display={{ base: "none", sm: "block" }}>
@@ -305,6 +321,23 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
             </Button>
           );
         })}
+        <Text
+          position="absolute"
+          left="50%"
+          top="50%"
+          transform="translate(-50%, -50%)"
+          m="0 !important"
+          px={2}
+          borderRadius="full"
+          bg="surface"
+          fontFamily="heading"
+          fontWeight="bold"
+          fontSize="md"
+          pointerEvents="none"
+          aria-hidden
+        >
+          v
+        </Text>
       </HStack>
 
       {open && teamId ? (
@@ -313,7 +346,7 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
             <Box>
               <Text mb={2}>
                 How sure are you?{" "}
-                <Text as="span" fontWeight="bold" fontSize="xl" color="white">
+                <Text as="span" fontFamily="heading" fontWeight="bold" fontSize="4xl" lineHeight="1" color="white">
                   {percent}%
                 </Text>
               </Text>
@@ -350,14 +383,14 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
           )}
           <Button
             variant={freeHit ? "solid" : "outline"}
-            colorScheme="orange"
+            colorScheme="purple"
             aria-pressed={freeHit}
             onClick={() => setFreeHit(!freeHit)}
           >
             {freeHit ? "Using a free hit (tap to undo)" : "Use a free hit"}
           </Button>
           {freeHit && me.freeHitsRemaining === 0 && (
-            <Text fontSize="sm" color="orange.200">
+            <Text fontSize="sm" color="purple.200">
               You have no free hits left, so a wrong pick costs the full 1.00.
             </Text>
           )}
@@ -385,12 +418,15 @@ function GameCard({ game, isNext, isLinked, onStarted }) {
         <Flex mt={4} justify="space-between" align="center" minH="32px">
           {saved ? (
             <>
-              <Text>
-                Your pick:{" "}
-                <Text as="span" fontWeight="bold" color="white">
-                  {savedTeam?.shortName}, {pickLabel(saved.confidence)}
+              <Box>
+                <Text>
+                  Your pick:{" "}
+                  <Text as="span" fontWeight="bold" color="white">
+                    {savedTeam?.shortName}, {pickLabel(saved.confidence)}
+                  </Text>
                 </Text>
-              </Text>
+                <PickTime time={saved.predictionTime} />
+              </Box>
               <Button
                 size="sm"
                 variant="outline"

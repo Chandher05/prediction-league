@@ -395,6 +395,7 @@ function PickHistory({ gameId }) {
                     {pick.isImpact && ", switched"}
                     {pick.addedByAdmin && ", added by admin"}
                     {!pick.isConsidered && " (replaced)"}
+                    {` · ${formatTime(pick.predictionTime)}`}
                   </Text>
                 ))}
               </div>
