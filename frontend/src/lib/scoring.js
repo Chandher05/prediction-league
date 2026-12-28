@@ -1,3 +1,6 @@
+// The server works in 0 to 1. Every score on screen is shown out of 100, to 3 decimals.
+export const formatScore = (score) => (Number(score || 0) * 100).toFixed(3);
+
 // Lower is better. Mirrors the server, which stays the authority on real scores.
 export const costIfRight = (confidence) =>
   confidence === "FH" ? 0 : ((100 - confidence) / 100) ** 2;

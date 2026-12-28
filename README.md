@@ -53,13 +53,14 @@ No,Date,Month,Match,Time (IST)
 
 ## Scoring
 
-Your score is the average over your games. With confidence `c`:
+Your score is the average over your games, and the lowest wins. With confidence `c`:
 
 | | Right | Wrong |
 |---|---|---|
-| Confidence 51-100 | ((100 - c) / 100)² | (c / 100)² |
-| Free hit, first 2 | 0 | 0.25 |
-| Free hit after that | 0 | 1 |
+| Confidence 51-100 | (100 - c)² / 100 | c² / 100 |
+| Free hit, first 2 | 0 | 25 |
+| Free hit after that | 0 | 100 |
 
-- Skips: 5 games are free. Each one after that counts as 0.35.
+- Scores are stored and returned by the API as 0 to 1, and shown out of 100 with 3 decimals.
+- Skips: 5 games are free. Each one after that counts as 35.
 - Impact: twice a season you can switch teams, at the same confidence, in the first 30 minutes of a match.

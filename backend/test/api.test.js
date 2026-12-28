@@ -208,6 +208,13 @@ test('editing a game', async () => {
 	const toss = await call('boss', '/game/update', 'PUT', { ...body, team1: game.team1, team2: other._id, toss: game.team1 })
 	assert.equal(toss.status, 201)
 
+	// the winner alone is enough, and can be taken back
+	for (const [winner, ended] of [[String(game.team1), true], ['', false]]) {
+		assert.equal((await call('boss', '/game/update', 'PUT', { ...body, team1: game.team1, team2: other._id, winner })).status, 201)
+		const saved = await Game.findById(game._id)
+		assert.deepEqual([String(saved.winner || ''), saved.matchEnded], [winner, ended])
+	}
+
 	for (const gameNumber of [101, 102]) {
 		const added = await call('boss', '/game/add', 'POST', {
 			gameNumber, team1: game.team1, team2: other._id, startTime: body.startTime, cricApiMatchId: '',
@@ -250,7 +257,7 @@ test('undecided playoff teams do not stop a series being added', async () => {
 
 test('public stats, health and unknown routes', async () => {
 	const { data } = await call(null, '/stats/message')
-	assert.match(data.message, /1\. /)
+	assert.match(data.message, /1\. .+ - \d+\.\d{3}\n/)
 	assert.doesNotMatch(data.message, /null\./)
 	for (const path of ['/stats/get/predictions', '/stats/next-game', '/stats/current-game-predictions', '/rsvp/get']) {
 		assert.equal((await call(null, path)).status, 201, path)

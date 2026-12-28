@@ -32,7 +32,7 @@ import {
   pickLabel,
   teamTint,
 } from "../../components/ui";
-import { costIfRight, costIfWrong } from "../../lib/scoring";
+import { costIfRight, costIfWrong, formatScore } from "../../lib/scoring";
 
 const FIRST_GAMES = 4;
 
@@ -450,7 +450,7 @@ function Cost({ label, color, value }) {
     <Box bg="whiteAlpha.100" borderRadius="lg" p={2}>
       <Text fontSize="xs">{label}</Text>
       <Text fontWeight="bold" fontSize="lg" color={color}>
-        +{value.toFixed(2)}
+        +{formatScore(value)}
       </Text>
     </Box>
   );

@@ -352,12 +352,6 @@ exports.updateGame = async (req, res) => {
 				.send("Team winning toss is required in request. Team winning toss must be blank or from one of the teams playing the game")
 		}
 
-		if (req.body.winner != "" && (req.body.battingFirst == "" || req.body.toss == "")) {
-			return res
-				.status(constants.STATUS_CODE.CONFLICT_ERROR_STATUS)
-				.send("Team winning toss and batting first must not be blank if winner is provided")
-		}
-
 		let teamInfo
 
 		teamInfo = await Team.findById(req.body.team1)

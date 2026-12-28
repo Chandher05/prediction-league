@@ -16,6 +16,7 @@ import {
 import { DownloadIcon } from "@chakra-ui/icons";
 import { useAction, useApi } from "../../api/hooks";
 import { Card, Empty, Loaded, PageHeader } from "../../components/ui";
+import { formatScore } from "../../lib/scoring";
 import { LEAGUE_NAME } from "../../lib/constants";
 import { buildLeaderboardImage, shareImage } from "../../lib/shareImages";
 
@@ -66,12 +67,12 @@ function Standings({ rows }) {
             </Text>
             <Box ml={4}>
               <Text fontWeight="bold" color="white">
-                Your score is {Number(me.score).toFixed(5)}
+                Your score is {formatScore(me.score)}
               </Text>
               <Text fontSize="sm">
                 {me.position === 1
                   ? `You're leading ${players.length} players.`
-                  : `${(me.score - players[0].score).toFixed(5)} behind ${players[0].username} in first.`}
+                  : `${formatScore(me.score - players[0].score)} behind ${players[0].username} in first.`}
               </Text>
             </Box>
           </Flex>
@@ -133,9 +134,7 @@ function Standings({ rows }) {
                   {row.username}
                   {row.isMe && " (you)"}
                 </Td>
-                <Td isNumeric title={Number(row.score).toFixed(7)}>
-                  {Number(row.score).toFixed(5)}
-                </Td>
+                <Td isNumeric>{formatScore(row.score)}</Td>
                 <Td isNumeric>{row.freeHitsRemaining}</Td>
                 <Td isNumeric>{row.leavesRemaining}</Td>
                 <Td isNumeric>{row.impactRemaining}</Td>

@@ -36,7 +36,7 @@ export function useAction() {
     setBusy(true);
     try {
       await request();
-      toast({ title, description, status: "success", duration: 4000, isClosable: true, position: "top" });
+      toast({ title, description, status: "success", duration: description ? 8000 : 4000, isClosable: true, position: "top" });
       return true;
     } catch (error) {
       toast({

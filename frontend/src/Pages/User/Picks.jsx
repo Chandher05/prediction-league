@@ -26,7 +26,7 @@ import {
   formatTime,
   pickLabel,
 } from "../../components/ui";
-import { withPoints } from "../../lib/scoring";
+import { formatScore, withPoints } from "../../lib/scoring";
 
 const average = (rows) =>
   rows.length
@@ -74,7 +74,7 @@ function PickList({ data }) {
         <SimpleGrid columns={2} spacing={4}>
           <Stat>
             <StatLabel>Your score</StatLabel>
-            <StatNumber fontFamily="heading" fontSize="4xl" lineHeight="1.1">{Number(data.score || 0).toFixed(4)}</StatNumber>
+            <StatNumber fontFamily="heading" fontSize="4xl" lineHeight="1.1">{formatScore(data.score)}</StatNumber>
           </Stat>
           <Stat>
             <StatLabel>Right picks</StatLabel>
@@ -158,7 +158,7 @@ function PickRow({ row }) {
             <Badge colorScheme={color}>{label}</Badge>
             {row.outcome !== "pending" && (
               <Text fontSize="sm" mt={1}>
-                {row.points === null ? "Free" : `+${row.points.toFixed(4)}`}
+                {row.points === null ? "Free" : `+${formatScore(row.points)}`}
               </Text>
             )}
           </Box>

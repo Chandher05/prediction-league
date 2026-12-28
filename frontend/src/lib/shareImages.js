@@ -1,3 +1,4 @@
+import { formatScore } from "./scoring";
 import { LEAGUE_NAME } from "./constants";
 
 function downloadBlob(blob, filename) {
@@ -119,7 +120,7 @@ export async function buildLeaderboardImage(rows, lastCompletedGame) {
     const values = [
       row.position,
       row.username || "-",
-      Number(row.score || 0).toFixed(7),
+      formatScore(row.score),
       row.freeHitsRemaining,
       row.impactRemaining,
       row.leavesRemaining,

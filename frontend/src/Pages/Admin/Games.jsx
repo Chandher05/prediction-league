@@ -5,6 +5,7 @@ import {
   FormControl,
   FormLabel,
   Input,
+  SimpleGrid,
   Modal,
   ModalBody,
   ModalCloseButton,
@@ -24,7 +25,7 @@ import { useState } from "react";
 import { DateTime } from "luxon";
 import { apiRequest } from "../../api/client";
 import { useAction, useApi } from "../../api/hooks";
-import { Card, ConfirmButton, Empty, Loaded, formatTime } from "../../components/ui";
+import { Card, ConfirmButton, Empty, Loaded, TeamLogo, formatTime } from "../../components/ui";
 import AdminPage from "./AdminPage";
 
 export default function Games() {
@@ -86,6 +87,19 @@ function GameRow({ game, teams, needsResult, onSaved }) {
   const act = async (path, method, title) => {
     if (await run(() => apiRequest(path, { method }), title)) onSaved();
   };
+  const undo = async () => {
+    if (await run(() => updateGame(game, {}), "Result removed")) onSaved();
+  };
+  const setWinner = async (team) => {
+    const ok = await run(
+      () => updateGame(game, { winner: team._id }),
+      `${team.shortName} won game ${game.gameNumber}`,
+      <Button size="sm" variant="link" color="inherit" textDecoration="underline" onClick={undo}>
+        Undo
+      </Button>
+    );
+    if (ok) onSaved();
+  };
   return (
     <Card>
       <Flex justify="space-between" align="flex-start" mb={3}>
@@ -101,9 +115,28 @@ function GameRow({ game, teams, needsResult, onSaved }) {
           needsResult && <Badge colorScheme="orange">Needs result</Badge>
         )}
       </Flex>
+      {needsResult && (
+        <>
+          <Text mb={2}>Who won?</Text>
+          <SimpleGrid columns={2} spacing={3} mb={4}>
+            {[game.team1, game.team2].map((team) => (
+              <Button
+                key={team._id}
+                h="64px"
+                variant="outline"
+                leftIcon={<TeamLogo team={team} size="36px" />}
+                isDisabled={busy}
+                onClick={() => setWinner(team)}
+              >
+                {team.shortName} won
+              </Button>
+            ))}
+          </SimpleGrid>
+        </>
+      )}
       <Wrap>
         <WrapItem>
-          <SetResult game={game} onSaved={onSaved} highlight={needsResult} />
+          <SetResult game={game} onSaved={onSaved} />
         </WrapItem>
         {needsResult && (
           <WrapItem>
@@ -285,7 +318,7 @@ function EditGame({ game, teams, onSaved }) {
   );
 }
 
-function SetResult({ game, onSaved, highlight }) {
+function SetResult({ game, onSaved }) {
   const [run] = useAction();
   const save = async (values) => {
     const ok = await run(() => updateGame(game, values), "Result saved");
@@ -294,16 +327,16 @@ function SetResult({ game, onSaved, highlight }) {
   };
   return (
     <FormModal
-      label={game.winner?._id ? "Change result" : "Set result"}
+      label={game.winner?._id ? "Change result" : "Toss and result"}
       title={`Result of game ${game.gameNumber}`}
       onSubmit={save}
       size="sm"
-      variant={highlight ? "solid" : "outline"}
+      variant="outline"
     >
-      <Field label="Won the toss" name="toss" options={playing(game)} defaultValue={game.toss?._id} isRequired={false} />
-      <Field label="Batted first" name="battingFirst" options={playing(game)} defaultValue={game.battingFirst?._id} isRequired={false} />
       <Field label="Winner" name="winner" options={playing(game)} defaultValue={game.winner?._id} isRequired={false} />
-      <Text fontSize="sm">A winner needs the toss and batting first too.</Text>
+      <Field label="Won the toss (optional)" name="toss" options={playing(game)} defaultValue={game.toss?._id} isRequired={false} />
+      <Field label="Batted first (optional)" name="battingFirst" options={playing(game)} defaultValue={game.battingFirst?._id} isRequired={false} />
+      <Text fontSize="sm">The toss and batting order are only used by the strategy bots.</Text>
     </FormModal>
   );
 }

@@ -397,7 +397,7 @@ exports.getLeaderboardMessage = async () => {
 	const leaderboardData = (await exports.getLeaderboardData()).filter((player) => !player.isAdmin);
 
 	for (var player of leaderboardData) {
-		message += `\n${player.position}. ${player.username} - ${player.score}`;
+		message += `\n${player.position}. ${player.username} - ${(player.score * 100).toFixed(3)}`;
 		message += `\n   🎯FH:${player.freeHitsRemaining} 💤L:${player.leavesRemaining} ⚡IMP:${player.impactRemaining}`
 	}
 	message += `\n\n ${await exports.getUpcomingGameMessage()}`;

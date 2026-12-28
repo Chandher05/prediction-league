@@ -1,7 +1,7 @@
 import { ListItem, Stack, Table, Tbody, Td, Text, Th, Thead, Tr, UnorderedList } from "@chakra-ui/react";
 import { useMe } from "../../components/Layout";
 import { Card, PageHeader } from "../../components/ui";
-import { costIfRight, costIfWrong } from "../../lib/scoring";
+import { costIfRight, costIfWrong, formatScore } from "../../lib/scoring";
 
 export default function Rules() {
   const { rules } = useMe();
@@ -28,8 +28,8 @@ export default function Rules() {
               {[51, 60, 75, 90, 100, "FH"].map((confidence) => (
                 <Tr key={confidence}>
                   <Td>{confidence === "FH" ? "Free hit" : `${confidence}%`}</Td>
-                  <Td isNumeric>{costIfRight(confidence).toFixed(2)}</Td>
-                  <Td isNumeric>{costIfWrong(confidence, 1).toFixed(2)}</Td>
+                  <Td isNumeric>{formatScore(costIfRight(confidence))}</Td>
+                  <Td isNumeric>{formatScore(costIfWrong(confidence, 1))}</Td>
                 </Tr>
               ))}
             </Tbody>
@@ -39,11 +39,11 @@ export default function Rules() {
           <UnorderedList spacing={3}>
             <ListItem>
               <b>Free hits:</b> you get {rules.maxFreeHits}. After that, a wrong
-              free hit costs 1.00.
+              free hit costs {formatScore(1)}.
             </ListItem>
             <ListItem>
               <b>Skips:</b> you can miss {rules.maxLeaves} games for free. Each
-              one after that costs {rules.extraLeaveScore}.
+              one after that costs {formatScore(rules.extraLeaveScore)}.
             </ListItem>
             <ListItem>
               <b>Team switches (impact):</b> {rules.maxImpact} times, you can
