@@ -1,20 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AlertIcon, Button, Center, Heading, HStack, Stack, Text } from "@chakra-ui/react";
-import { signInWithGoogle } from "../../Firebase/config";
+import { prepareSignIn, signInWithGoogle } from "../../Firebase/config";
 import { LEAGUE_NAME } from "../../lib/constants";
-import { Card, TeamLogo } from "../../components/ui";
+import { Card, SlowNotice, TeamLogo } from "../../components/ui";
 
 const messageFor = (error) => {
   if (error.code === "auth/popup-blocked")
     return "Your browser blocked the sign-in window. Allow pop-ups and try again.";
   if (error.code === "auth/unauthorized-domain")
     return "This address isn't allowed to use Google sign-in yet. Tell the league admin.";
+  if (["auth/network-request-failed", "auth/internal-error"].includes(error.code))
+    return "Couldn't reach Google. Check your connection, turn off any ad blocker or VPN, and try again.";
   return error.message;
 };
 
 export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    prepareSignIn();
+  }, []);
 
   const signIn = async () => {
     setError("");
@@ -53,6 +59,12 @@ export default function Login() {
           <Button size="lg" onClick={signIn} isLoading={busy} loadingText="Signing in">
             Continue with Google
           </Button>
+          {busy && (
+            <SlowNotice>
+              Still waiting for Google. If no Google window opened, turn off any ad
+              blocker or VPN and try again.
+            </SlowNotice>
+          )}
         </Stack>
       </Card>
     </Center>

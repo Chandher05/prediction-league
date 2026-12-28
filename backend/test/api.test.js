@@ -5,6 +5,7 @@ process.env.CRICAPI_KEY = 'secret-key'
 
 const { test, before, after, mock } = require('node:test')
 const assert = require('node:assert/strict')
+const https = require('node:https')
 const axios = require('axios')
 const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
@@ -23,7 +24,7 @@ const people = {
 	unverified: { uid: 'fake', email: 'boss@example.com', email_verified: false, name: 'Fake' },
 	player: { uid: 'player', email: 'player@example.com', email_verified: true },
 }
-let mongo, server, base
+let mongo, server, base, verifyIdToken
 
 const call = async (who, path, method = 'GET', body) => {
 	const res = await fetch(base + path, {
@@ -38,7 +39,9 @@ const call = async (who, path, method = 'GET', body) => {
 }
 
 before(async () => {
+	verifyIdToken = getAuth().verifyIdToken.bind(getAuth())
 	mock.method(getAuth(), 'verifyIdToken', async (token) => {
+		if (token.includes('.')) return verifyIdToken(token)
 		if (!people[token]) throw new Error('bad token')
 		return people[token]
 	})
@@ -69,6 +72,21 @@ test('scoring', () => {
 test('fixture times are read as IST', () => {
 	const [game] = parseGames('No,Date,Month,Match,Time (IST)\n22,8,Apr,A vs B,19:30', 2027, (name) => name)
 	assert.equal(game.startTime.toISOString(), '2027-04-08T14:00:00.000Z')
+})
+
+test('a token is only called expired when Google could be reached to check it', async () => {
+	const encode = (data) => Buffer.from(JSON.stringify(data)).toString('base64url')
+	const now = Math.floor(Date.now() / 1000)
+	const project = 'prediction-league-4893a'
+	const claims = { sub: 'player', iat: now, exp: now + 3600, aud: project, iss: `https://securetoken.google.com/${project}` }
+	const token = `${encode({ alg: 'RS256', kid: 'key' })}.${encode(claims)}.signature`
+	mock.method(console, 'error', () => {})
+	const request = mock.method(https, 'request', () => { throw new Error('offline') })
+	assert.equal((await call(token, '/game/all')).status, 503)
+	assert.ok(request.mock.callCount() > 0)
+	request.mock.restore()
+	console.error.mock.restore()
+	assert.equal((await call('not.a.token', '/game/all')).status, 401)
 })
 
 test('sign-in is required, and parallel first requests create one player', async () => {

@@ -33,6 +33,12 @@ const checkAuth = async (req, res, next) => {
 	try {
 		decoded = await getAuth().verifyIdToken(token)
 	} catch (err) {
+		// firebase-admin gives a failed download of Google's keys the same code as a bad token, so only the
+		// message tells them apart. A 401 would sign the player out for our network problem.
+		if (/^Error (while making request|fetching public keys)/.test(err.message)) {
+			console.error(err)
+			return res.status(503).send("Can't check your sign-in right now. Please try again in a minute")
+		}
 		return res.status(401).send('Your session has expired. Please sign in again')
 	}
 

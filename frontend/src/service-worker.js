@@ -27,9 +27,10 @@ registerRoute(
 
 registerRoute(
   ({ request, url }) =>
-    request.destination === "script" ||
-    request.destination === "style" ||
-    url.pathname.startsWith("/static/"),
+    url.origin === self.location.origin &&
+    (request.destination === "script" ||
+      request.destination === "style" ||
+      url.pathname.startsWith("/static/")),
   new StaleWhileRevalidate({ cacheName: "static-resources" })
 );
 

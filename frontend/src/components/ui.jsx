@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogBody,
@@ -66,10 +66,35 @@ export function PageHeader({ title, children }) {
   );
 }
 
+// Appears once its parent has been waiting for 10 seconds.
+export function SlowNotice({ children }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 10000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <Stack align="center" textAlign="center" spacing={3} role="status">
+      {slow && (
+        <>
+          <Text>{children}</Text>
+          <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+        </>
+      )}
+    </Stack>
+  );
+}
+
 export function Loading() {
   return (
-    <Center py={16}>
-      <Spinner size="lg" color="brand.300" label="Loading" />
+    <Center py={16} px={4} flexDirection="column">
+      <Spinner size="lg" color="brand.300" label="Loading" mb={6} />
+      <SlowNotice>
+        This is taking longer than usual. Check your connection, and turn off any
+        ad blocker or VPN.
+      </SlowNotice>
     </Center>
   );
 }
