@@ -5,6 +5,7 @@ const Users = require('../models/mongoDB/users')
 const Prediction = require('../models/mongoDB/prediction')
 const constants = require('./constants')
 const { computeStandings } = require('./scoring')
+const { syncDuels } = require('./duels')
 
 const { MAX_LEAVES_PER_PLAYER, MAX_FH_PER_PLAYER, MAX_IMPACT_PER_PLAYER } = constants.PREDICTION_INFO
 
@@ -31,6 +32,8 @@ const updateLeaderboard = async () => {
 		if (!user.isAdmin) change.$min = { impactRemaining: Math.max(0, MAX_IMPACT_PER_PLAYER - impactsUsed) }
 		await Users.updateOne({ _id: user._id }, change)
 	}
+	// The duels are a side contest: a problem there must not stop a result from being saved.
+	await syncDuels().catch((err) => console.error(`Could not update duels: ${err.message}`))
 }
 
 module.exports = updateLeaderboard

@@ -7,7 +7,7 @@ const { checkAuth, requireAdmin } = require('./auth')
 
 const app = express()
 const buildDir = path.join(__dirname, '../../frontend/build')
-const API = ['/stats', '/rsvp', '/users', '/game', '/prediction', '/teams', '/cricapi']
+const API = ['/stats', '/rsvp', '/users', '/game', '/prediction', '/teams', '/cricapi', '/duel']
 
 app.disable('x-powered-by')
 
@@ -34,6 +34,7 @@ app.use('/rsvp', require('./modules/router/rsvp'))
 app.use('/users', checkAuth, require('./modules/router/users'))
 app.use('/game', checkAuth, require('./modules/router/game'))
 app.use('/prediction', checkAuth, require('./modules/router/prediction'))
+app.use('/duel', checkAuth, require('./modules/router/duel'))
 app.use('/teams', checkAuth, require('./modules/router/teams'))
 app.use('/cricapi', checkAuth, requireAdmin, require('./modules/router/cricapi'))
 app.use(API, (req, res) => res.status(404).send('Not found'))

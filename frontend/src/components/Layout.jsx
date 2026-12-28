@@ -25,7 +25,7 @@ const TABS = [
     to: "/more",
     label: "More",
     icon: HamburgerIcon,
-    also: ["/trends", "/halloffame", "/rules", "/admin"],
+    also: ["/duels", "/trends", "/halloffame", "/rules", "/admin"],
   },
 ];
 

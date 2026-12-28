@@ -1,4 +1,5 @@
-import { ListItem, Stack, Table, Tbody, Td, Text, Th, Thead, Tr, UnorderedList } from "@chakra-ui/react";
+import { Button, ListItem, Stack, Table, Tbody, Td, Text, Th, Thead, Tr, UnorderedList } from "@chakra-ui/react";
+import { Link } from "react-router-dom";
 import { useMe } from "../../components/Layout";
 import { Card, PageHeader } from "../../components/ui";
 import { costIfRight, costIfWrong, formatScore } from "../../lib/scoring";
@@ -53,6 +54,9 @@ export default function Rules() {
             <ListItem>Picks lock when the game starts. Others see yours only after that.</ListItem>
           </UnorderedList>
         </Card>
+        <Button as={Link} to="/duels/how" variant="outline">
+          How duels work
+        </Button>
       </Stack>
     </>
   );

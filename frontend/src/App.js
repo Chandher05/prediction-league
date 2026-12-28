@@ -6,6 +6,8 @@ import AdminCricAPI from "./Pages/Admin/CricAPI";
 import AdminGames from "./Pages/Admin/Games";
 import AdminUsers from "./Pages/Admin/Users";
 import HallOfFame from "./Pages/User/HallOfFame";
+import DuelRules from "./Pages/User/DuelRules";
+import Duels from "./Pages/User/Duels";
 import Home from "./Pages/User/Home";
 import Leaderboard from "./Pages/User/Leaderboard";
 import Login from "./Pages/User/Login";
@@ -22,6 +24,8 @@ function SignedIn() {
         <Route exact path={["/", "/predict", "/predict/:id", "/impact"]} component={Home} />
         <Route path="/predictions" component={Picks} />
         <Route path="/leaderboard" component={Leaderboard} />
+        <Route path="/duels/how" component={DuelRules} />
+        <Route path="/duels" component={Duels} />
         <Route path="/PastGames" component={Results} />
         <Route path="/trends" component={Trends} />
         <Route path="/halloffame" component={HallOfFame} />

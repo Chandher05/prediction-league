@@ -19,19 +19,21 @@ const pointsFor = (confidence, isRight, freeHitsUsed) => {
  * @param  {Array} userUIDs
  * @param  {Array} games with a winner, ordered by start time
  * @param  {Array} predictions considered predictions for those games
- * @returns {Object} by userUID: { score, history (score after each game), leavesTaken, freeHitsUsed, impactsUsed }
+ * @returns {Object} by userUID: { score, history (score after each game), costs (points by gameId), scoredGames, leavesTaken, freeHitsUsed, impactsUsed }
  */
 const computeStandings = (userUIDs, games, predictions) => {
 	const byGameAndUser = new Map(predictions.map((p) => [`${p.gameId}:${p.userUID}`, p]))
 	const standings = {}
 	for (const userUID of userUIDs) {
 		let total = 0, scoredGames = 0
-		const result = { score: 0, history: [], leavesTaken: 0, freeHitsUsed: 0, impactsUsed: 0 }
+		const result = { score: 0, history: [], costs: {}, scoredGames: 0, leavesTaken: 0, freeHitsUsed: 0, impactsUsed: 0 }
 		for (const game of games) {
 			const prediction = byGameAndUser.get(`${game._id}:${userUID}`)
 			if (prediction) {
 				const isRight = String(prediction.predictedTeamId) === String(game.winner)
-				total += pointsFor(prediction.confidence, isRight, result.freeHitsUsed)
+				const points = pointsFor(prediction.confidence, isRight, result.freeHitsUsed)
+				total += points
+				result.costs[game._id] = points
 				scoredGames += 1
 				if (prediction.confidence === 'FH') result.freeHitsUsed += 1
 				if (prediction.isImpact) result.impactsUsed += 1
@@ -45,6 +47,7 @@ const computeStandings = (userUIDs, games, predictions) => {
 			result.score = scoredGames ? Number((total / scoredGames).toFixed(7)) : 0
 			result.history.push(result.score)
 		}
+		result.scoredGames = scoredGames
 		standings[userUID] = result
 	}
 	return standings

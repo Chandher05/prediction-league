@@ -8,6 +8,8 @@ import { logout } from "../../Firebase/config";
 export default function More() {
   const me = useMe();
   const links = [
+    ["/duels", "Duels"],
+    ["/duels/how", "How duels work"],
     ["/trends", "Trends"],
     ["/halloffame", "Hall of Fame"],
     ["/rules", "How scoring works"],

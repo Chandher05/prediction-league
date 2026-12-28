@@ -10,7 +10,7 @@ clientsClaim();
 precacheAndRoute(self.__WB_MANIFEST || []);
 
 // API URLs opened directly in the browser must reach the server, not the app shell.
-const API_PATH = /^\/(_|(users|game|prediction|teams|cricapi|stats|rsvp|health)(\/|$))/;
+const API_PATH = /^\/(_|(users|game|prediction|teams|cricapi|stats|rsvp|duel|health)(\/|$))/;
 
 registerRoute(
   ({ request, url }) => request.mode === "navigate" && !API_PATH.test(url.pathname),

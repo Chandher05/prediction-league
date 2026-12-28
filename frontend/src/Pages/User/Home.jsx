@@ -32,6 +32,7 @@ import {
   pickLabel,
   teamTint,
 } from "../../components/ui";
+import { duelStatus, fromMySide, opponentName, roundTitle } from "../../lib/duels";
 import { costIfRight, costIfWrong, formatScore } from "../../lib/scoring";
 
 const FIRST_GAMES = 4;
@@ -63,6 +64,7 @@ export default function Home() {
         Tap a team and say how sure you are. You can change it until the game starts.
       </PageHeader>
       <Allowance />
+      <DuelStrip />
       <ImpactBanner showInactive={pathname === "/impact"} />
       <Loaded api={games}>
         {(list) => {
@@ -100,6 +102,24 @@ export default function Home() {
         }}
       </Loaded>
     </>
+  );
+}
+
+// The signed-in player's current duel, in one line. Picks matter more, so it stays out of the way on errors.
+function DuelStrip() {
+  const { data } = useApi("/duel");
+  const round = data?.rounds[data.rounds.length - 1];
+  const duel = round?.duels.map(fromMySide).find(Boolean);
+  if (!duel) return null;
+  return (
+    <Card as={RouterLink} to="/duels" display="block" mb={5} py={3} borderColor="brand.600">
+      <Text fontWeight="bold" color="white">
+        {roundTitle(round)}: you v {opponentName(duel, duel.b)}
+        {duel.scoreA !== null && duel.scoreB !== null &&
+          `, ${formatScore(duel.scoreA)} to ${formatScore(duel.scoreB)}`}
+      </Text>
+      <Text fontSize="sm">{duelStatus(duel, round)}</Text>
+    </Card>
   );
 }
 

@@ -64,3 +64,12 @@ Your score is the average over your games, and the lowest wins. With confidence 
 - Scores are stored and returned by the API as 0 to 1, and shown out of 100 with 3 decimals.
 - Skips: 5 games are free. Each one after that counts as 35.
 - Impact: twice a season you can switch teams, at the same confidence, in the first 30 minutes of a match.
+
+## Duels
+
+A side contest on the picks people already make. `backend/src/utils/duels.js` holds the rules and `PLAN`, the season's shape.
+
+- Six rounds of 3 games, then the top 4 play semi-finals (2 games) and a final (2 games).
+- The first draw is 24 hours before the first game. Each later round is drawn when the one before it ends.
+- `PLAN` is sized for the WPL's 22 games. Change it for a longer season, along with the text in `DuelRules.jsx`.
+- For a new season on the same database, empty the `duelrounds` collection.
