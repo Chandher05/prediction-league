@@ -72,7 +72,8 @@ exports.validateAndAddTeams = async (req, res) => {
 		for (const match of matchList) {
 			if (match && Array.isArray(match.teams)) {
 				for (const t of match.teams) {
-					if (t && typeof t === 'string') teamSet.add(t.trim());
+					// Playoff games list "Tbc" until their teams are known.
+					if (t && typeof t === 'string' && !/^tb[acd]$/i.test(t.trim())) teamSet.add(t.trim());
 				}
 			}
 		}

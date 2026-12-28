@@ -235,6 +235,19 @@ test('results from CricAPI', async () => {
 	get.mock.restore()
 })
 
+test('undecided playoff teams do not stop a series being added', async () => {
+	const matchList = [
+		{ id: 'w1', dateTimeGMT: '2027-01-14T14:00:00', teams: ['Royal Challengers Bengaluru Women', 'Up Warriorz Women'] },
+		{ id: 'w2', dateTimeGMT: '2027-02-07T14:00:00', teams: ['Tbc', 'Tbc'] },
+	]
+	const get = mock.method(axios, 'get', async () => ({ data: { data: { matchList } } }))
+	const routes = await call('boss', '/cricapi/validate-and-add', 'POST', { seriesId: 's' })
+	assert.deepEqual([routes.status, routes.data.createdCount], [201, 2])
+	const games = await call('boss', '/cricapi/add-games', 'POST', { seriesId: 's', matchIds: ['w1', 'w2'] })
+	assert.deepEqual([games.data.added.length, games.data.invalid], [1, ['w2']])
+	get.mock.restore()
+})
+
 test('public stats, health and unknown routes', async () => {
 	const { data } = await call(null, '/stats/message')
 	assert.match(data.message, /1\. /)

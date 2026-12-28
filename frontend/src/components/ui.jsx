@@ -127,10 +127,13 @@ export function Loaded({ api, children }) {
   return children(api.data);
 }
 
+// The women's teams share their men's team logo.
+const WPL_LOGOS = { MIW: "MI", RCBW: "RCB", GGW: "GG", DCW: "DC" };
 const IPL_TEAMS = "CSK DC GG GT KKR LSG MI PBKS RCB RR SRH UPW".split(" ");
 
 export function TeamLogo({ team, size = "56px" }) {
-  const folder = IPL_TEAMS.includes(team.shortName) ? "Logo_IPL" : "Logo";
+  const logo = WPL_LOGOS[team.shortName] || team.shortName;
+  const folder = IPL_TEAMS.includes(logo) ? "Logo_IPL" : "Logo";
   const fallback = (
     <Center
       boxSize={size}
@@ -148,7 +151,7 @@ export function TeamLogo({ team, size = "56px" }) {
   );
   return (
     <Image
-      src={`/${folder}/${team.shortName}.png`}
+      src={`/${folder}/${logo}.png`}
       alt=""
       boxSize={size}
       flexShrink={0}
