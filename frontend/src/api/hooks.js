@@ -28,15 +28,17 @@ export function useApi(path) {
   return { ...state, reload };
 }
 
-// run(request, successTitle) resolves to true when it worked; failures show the server's message.
+// run(request, successTitle) resolves to true when it worked. The title can be a function of the result,
+// and nothing is shown when it returns nothing; failures show the server's message.
 export function useAction() {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const run = async (request, title, description) => {
     setBusy(true);
     try {
-      await request();
-      toast({ title, description, status: "success", duration: description ? 8000 : 4000, isClosable: true, position: "top" });
+      const result = await request();
+      const message = typeof title === "function" ? title(result) : title;
+      if (message) toast({ title: message, description, status: "success", duration: description ? 8000 : 4000, isClosable: true, position: "top" });
       return true;
     } catch (error) {
       toast({

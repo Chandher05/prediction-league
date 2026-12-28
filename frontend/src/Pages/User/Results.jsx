@@ -22,7 +22,8 @@ import {
   TeamLogo,
   formatTime,
 } from "../../components/ui";
-import { buildPredictionsImage, shareImage } from "../../lib/shareImages";
+import SharePicks from "../../components/SharePicks";
+import { SHARE_MESSAGES, buildPredictionsImage, shareImage } from "../../lib/shareImages";
 
 export default function Results() {
   const api = useApi("/game/completed");
@@ -41,6 +42,7 @@ export default function Results() {
             .reverse();
           return (
             <Stack spacing={4}>
+              <SharePicks game={games[games.length - 1]} />
               <FormControl>
                 <FormLabel fontSize="sm">Team</FormLabel>
                 <Select value={team} onChange={(e) => setTeam(e.target.value)}>
@@ -137,12 +139,12 @@ function GamePicks({ game }) {
                 onClick={() =>
                   run(async () => {
                     const label = `Game ${game.gameNumber} - ${game.team1.fullName} vs ${game.team2.fullName}`;
-                    await shareImage(
+                    return shareImage(
                       await buildPredictionsImage(picks, label),
                       `game-${game.gameNumber}-predictions.png`,
                       label
                     );
-                  }, "Picks image ready")
+                  }, (result) => SHARE_MESSAGES[result])
                 }
               >
                 Share image

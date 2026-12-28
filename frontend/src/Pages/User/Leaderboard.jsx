@@ -18,7 +18,7 @@ import { useAction, useApi } from "../../api/hooks";
 import { Card, Empty, Loaded, PageHeader } from "../../components/ui";
 import { formatScore } from "../../lib/scoring";
 import { LEAGUE_NAME } from "../../lib/constants";
-import { buildLeaderboardImage, shareImage } from "../../lib/shareImages";
+import { SHARE_MESSAGES, buildLeaderboardImage, shareImage } from "../../lib/shareImages";
 
 const MEDALS = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
@@ -50,12 +50,12 @@ function Standings({ rows }) {
       const label = last
         ? `${last.gameNumber} (${last.team1.shortName} vs ${last.team2.shortName})`
         : "0";
-      await shareImage(
+      return shareImage(
         await buildLeaderboardImage(players, label),
         "leaderboard.png",
         `${LEAGUE_NAME} leaderboard`
       );
-    }, "Leaderboard image ready");
+    }, (result) => SHARE_MESSAGES[result]);
 
   return (
     <Stack spacing={4}>

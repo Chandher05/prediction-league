@@ -306,18 +306,29 @@ export async function buildPredictionsImage(predictions, gameLabel) {
   });
 }
 
+export const SHARE_MESSAGES = {
+  copied: "Picture copied. Paste it into WhatsApp.",
+  saved: "Picture saved. Attach it in WhatsApp.",
+};
 
-// Opens the phone's share sheet, or downloads the image where sharing files isn't supported.
+// Phones get the share sheet, computers get the picture on the clipboard. Saves a file if neither works.
+// Resolves to "shared", "copied" or "saved".
 export async function shareImage(blob, filename, text) {
   const file = new File([blob], filename, { type: "image/png" });
-  if (!navigator.canShare?.({ files: [file] })) {
-    downloadBlob(blob, filename);
-    return;
+  if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ title: text, text, files: [file] });
+    } catch (error) {
+      // Closing the share sheet is not a failure.
+      if (error.name !== "AbortError") throw error;
+    }
+    return "shared";
   }
   try {
-    await navigator.share({ title: text, text, files: [file] });
-  } catch (error) {
-    // Closing the share sheet is not a failure.
-    if (error.name !== "AbortError") throw error;
+    await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
+    return "copied";
+  } catch {
+    downloadBlob(blob, filename);
+    return "saved";
   }
 }

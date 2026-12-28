@@ -32,6 +32,7 @@ import {
   pickLabel,
   teamTint,
 } from "../../components/ui";
+import SharePicks from "../../components/SharePicks";
 import { duelStatus, fromMySide, opponentName, roundTitle } from "../../lib/duels";
 import { costIfRight, costIfWrong, formatScore } from "../../lib/scoring";
 
@@ -64,6 +65,7 @@ export default function Home() {
         Tap a team and say how sure you are. You can change it until the game starts.
       </PageHeader>
       <Allowance />
+      <LatestPicks />
       <DuelStrip />
       <ImpactBanner showInactive={pathname === "/impact"} />
       <Loaded api={games}>
@@ -103,6 +105,14 @@ export default function Home() {
       </Loaded>
     </>
   );
+}
+
+// Once a game starts its picks are public, and that is when people want them in the group.
+function LatestPicks() {
+  const { data } = useApi("/game/completed");
+  const game = data?.[data.length - 1];
+  if (!game || new Date(game.startTime) < Date.now() - 12 * 60 * 60 * 1000) return null;
+  return <SharePicks game={game} mb={5} />;
 }
 
 // The signed-in player's current duel, in one line. Picks matter more, so it stays out of the way on errors.
