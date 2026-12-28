@@ -2,7 +2,7 @@ const Game = require("../../models/mongoDB/game");
 const Users = require("../../models/mongoDB/users");
 const Prediction = require("../../models/mongoDB/prediction");
 const constants = require("../../utils/constants");
-const { computeStandings } = require("../../utils/scoring");
+const { computeStandings, byRank } = require("../../utils/scoring");
 const Team = require("../../models/mongoDB/team");
 const config = require('../../config');
 const hasImpactLeft = require('../../utils/hasImpactLeft');
@@ -366,9 +366,7 @@ exports.getLeaderboard = async (req, res) => {
       isActive: true,
     });
 
-    allUsers.sort(function (a, b) {
-      return a.totalScore - b.totalScore;
-    });
+    allUsers.sort(byRank);
 
     let leaderboardData = [];
     let playerPosition = 1;
@@ -378,6 +376,7 @@ exports.getLeaderboard = async (req, res) => {
           position: null,
           username: obj.username,
           score: obj.totalScore,
+          hasScore: obj.scoredGames > 0,
           freeHitsRemaining: null,
           leavesRemaining: null,
           impactRemaining: null,
@@ -389,6 +388,7 @@ exports.getLeaderboard = async (req, res) => {
           position: playerPosition,
           username: obj.username,
           score: obj.totalScore,
+          hasScore: obj.scoredGames > 0,
           freeHitsRemaining: obj.freeHitsRemaining,
           leavesRemaining: obj.leavesRemaining,
           impactRemaining: obj.impactRemaining,

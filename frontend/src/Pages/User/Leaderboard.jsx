@@ -63,14 +63,16 @@ function Standings({ rows }) {
         <Card bg="brand.800" borderColor="brand.600">
           <Flex align="center">
             <Text fontFamily="heading" fontWeight="bold" fontSize="5xl" lineHeight="1" color="brand.200">
-              #{me.position}
+              {me.hasScore ? `#${me.position}` : "–"}
             </Text>
             <Box ml={4}>
               <Text fontWeight="bold" color="white">
-                Your score is {formatScore(me.score)}
+                {me.hasScore ? `Your score is ${formatScore(me.score)}` : "You don't have a score yet"}
               </Text>
               <Text fontSize="sm">
-                {me.position === 1
+                {!me.hasScore
+                  ? "It shows up after a game you picked has a result."
+                  : me.position === 1
                   ? `You're leading ${players.length} players.`
                   : `${formatScore(me.score - players[0].score)} behind ${players[0].username} in first.`}
               </Text>
@@ -125,16 +127,16 @@ function Standings({ rows }) {
                 bg={row.isMe ? "brand.800" : row.isAdmin ? "whiteAlpha.100" : undefined}
                 aria-current={row.isMe || undefined}
               >
-                <Td fontSize={MEDALS[row.position] ? "lg" : "sm"}>
+                <Td fontSize={row.hasScore && MEDALS[row.position] ? "lg" : "sm"}>
                   <Box as="span" aria-label={row.position ? `Position ${row.position}` : "Strategy"}>
-                    {MEDALS[row.position] || row.position || "–"}
+                    {(row.hasScore && MEDALS[row.position]) || row.position || "–"}
                   </Box>
                 </Td>
                 <Td fontWeight={row.isMe ? "bold" : "normal"} isTruncated title={row.username}>
                   {row.username}
                   {row.isMe && " (you)"}
                 </Td>
-                <Td isNumeric>{formatScore(row.score)}</Td>
+                <Td isNumeric>{row.hasScore ? formatScore(row.score) : "–"}</Td>
                 <Td isNumeric>{row.freeHitsRemaining}</Td>
                 <Td isNumeric>{row.leavesRemaining}</Td>
                 <Td isNumeric>{row.impactRemaining}</Td>

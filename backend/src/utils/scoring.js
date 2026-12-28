@@ -19,7 +19,7 @@ const pointsFor = (confidence, isRight, freeHitsUsed) => {
  * @param  {Array} userUIDs
  * @param  {Array} games with a winner, ordered by start time
  * @param  {Array} predictions considered predictions for those games
- * @returns {Object} by userUID: { score, history (score after each game), costs (points by gameId), scoredGames, leavesTaken, freeHitsUsed, impactsUsed }
+ * @returns {Object} by userUID: { score, history (score after each game, Infinity before the first), costs (points by gameId), scoredGames, leavesTaken, freeHitsUsed, impactsUsed }
  */
 const computeStandings = (userUIDs, games, predictions) => {
 	const byGameAndUser = new Map(predictions.map((p) => [`${p.gameId}:${p.userUID}`, p]))
@@ -45,7 +45,7 @@ const computeStandings = (userUIDs, games, predictions) => {
 				}
 			}
 			result.score = scoredGames ? Number((total / scoredGames).toFixed(7)) : 0
-			result.history.push(result.score)
+			result.history.push(scoredGames ? result.score : Infinity)
 		}
 		result.scoredGames = scoredGames
 		standings[userUID] = result
@@ -53,4 +53,7 @@ const computeStandings = (userUIDs, games, predictions) => {
 	return standings
 }
 
-module.exports = { pointsFor, computeStandings }
+// Leaderboard order: lowest score first, players without a score yet last.
+const byRank = (a, b) => !a.scoredGames - !b.scoredGames || a.totalScore - b.totalScore
+
+module.exports = { pointsFor, computeStandings, byRank }

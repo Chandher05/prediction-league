@@ -5,6 +5,7 @@ const assert = require('node:assert/strict')
 const mongoose = require('mongoose')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
 const { getAuth } = require('firebase-admin/auth')
+const cron = require('node-cron')
 const app = require('../src/app')
 const DuelRound = require('../src/models/mongoDB/duelRound')
 const Game = require('../src/models/mongoDB/game')
@@ -12,6 +13,7 @@ const Prediction = require('../src/models/mongoDB/prediction')
 const Team = require('../src/models/mongoDB/team')
 const Users = require('../src/models/mongoDB/users')
 const { drawPairs, syncDuels, judge, duelTable, isDone } = require('../src/utils/duels')
+const { startWinnerCron } = require('../src/utils/updateMatchWinner')
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -65,6 +67,19 @@ test('opponents: new ones first, neighbours preferred, the odd one out rotates',
 		const meetings = past.filter(([, b]) => b).map((pair) => [...pair].sort().join())
 		if (count > 6) assert.equal(new Set(meetings).size, meetings.length, `no repeats with ${count} players`)
 	}
+})
+
+test('the server draws the first duel on time when nobody opens the app', async () => {
+	const schedule = mock.method(cron, 'schedule', () => {})
+	startWinnerCron()
+	const tick = schedule.mock.calls[0].arguments[1]
+	schedule.mock.restore()
+	await addPlayers('p1', 'p2')
+	const [first] = await addGames(1, 3)
+	now = start - HOUR
+	await tick()
+	const [round] = await DuelRound.find()
+	assert.equal(String(round.gameIds[0]), first.id)
 })
 
 test('a whole season: 6 duels, semi-finals, final', async () => {

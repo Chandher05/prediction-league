@@ -4,7 +4,7 @@ const Game = require('../models/mongoDB/game')
 const Users = require('../models/mongoDB/users')
 const Prediction = require('../models/mongoDB/prediction')
 const constants = require('./constants')
-const { computeStandings } = require('./scoring')
+const { computeStandings, byRank } = require('./scoring')
 const { syncDuels } = require('./duels')
 
 const { MAX_LEAVES_PER_PLAYER, MAX_FH_PER_PLAYER, MAX_IMPACT_PER_PLAYER } = constants.PREDICTION_INFO
@@ -15,12 +15,16 @@ const updateLeaderboard = async () => {
 	const predictions = await Prediction.find({ gameId: { $in: games.map((game) => game._id) }, isConsidered: true })
 	const standings = computeStandings(users.map((user) => user.userUID), games, predictions)
 
-	users.sort((a, b) => standings[a.userUID].score - standings[b.userUID].score)
+	for (const user of users) {
+		user.totalScore = standings[user.userUID].score
+		user.scoredGames = standings[user.userUID].scoredGames
+	}
+	users.sort(byRank)
 
 	let position = 1
 	for (const user of users) {
-		const { score, leavesTaken, freeHitsUsed, impactsUsed } = standings[user.userUID]
-		const update = { totalScore: score }
+		const { leavesTaken, freeHitsUsed, impactsUsed } = standings[user.userUID]
+		const update = { totalScore: user.totalScore, scoredGames: user.scoredGames }
 		// isAdmin marks a strategy bot, which has no place on the table
 		if (!user.isAdmin) {
 			update.positionOnLeaderoard = position++

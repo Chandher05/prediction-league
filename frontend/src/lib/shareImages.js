@@ -120,7 +120,7 @@ export async function buildLeaderboardImage(rows, lastCompletedGame) {
     const values = [
       row.position,
       row.username || "-",
-      formatScore(row.score),
+      row.hasScore ? formatScore(row.score) : "-",
       row.freeHitsRemaining,
       row.impactRemaining,
       row.leavesRemaining,
@@ -134,7 +134,7 @@ export async function buildLeaderboardImage(rows, lastCompletedGame) {
       const limit = valueIndex === 1 ? 20 : valueIndex === 2 ? 12 : 8;
       const trimmed =
         text.length > limit ? `${text.slice(0, Math.max(limit - 1, 1))}...` : text;
-      if (valueIndex === 0 && Number(value) <= 3) {
+      if (valueIndex === 0 && row.hasScore && Number(value) <= 3) {
         const medal = Number(value) === 1 ? "🥇" : Number(value) === 2 ? "🥈" : "🥉";
         ctx.fillText(medal, cellX + 12, y + 36);
         ctx.fillText(trimmed, cellX + 44, y + 36);

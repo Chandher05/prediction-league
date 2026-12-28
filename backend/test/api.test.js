@@ -17,6 +17,7 @@ const Team = require('../src/models/mongoDB/team')
 const Users = require('../src/models/mongoDB/users')
 const { pointsFor } = require('../src/utils/scoring')
 const { fetchResult } = require('../src/utils/updateMatchWinner')
+const { byRank } = require('../src/utils/scoring')
 const { seedDemo, parseGames } = require('../scripts/import')
 
 const people = {
@@ -161,6 +162,12 @@ test('trends end in the same order as the leaderboard', async () => {
 		.map((row) => scoreOf[row.username])
 	assert.ok(finalScores.some((score) => score > 0))
 	assert.deepEqual(finalScores, [...finalScores].sort((a, b) => a - b))
+})
+
+test('no score yet ranks last, a perfect 0 ranks first', () => {
+	const rows = [['skipper', 0, 0], ['usual', 0.2, 3], ['perfect', 0, 1]]
+		.map(([name, totalScore, scoredGames]) => ({ name, totalScore, scoredGames }))
+	assert.deepEqual(rows.sort(byRank).map((row) => row.name), ['perfect', 'usual', 'skipper'])
 })
 
 test('impact switches team, twice per season at most', async () => {

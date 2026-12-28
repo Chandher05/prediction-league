@@ -4,6 +4,7 @@ const Team = require('../../models/mongoDB/team');
 const Users = require('../../models/mongoDB/users');
 const constants = require('../../utils/constants');
 const config = require('../../config');
+const { byRank } = require('../../utils/scoring');
 
 /**
  * Login user.
@@ -23,9 +24,7 @@ const config = require('../../config');
 		let allUsers
 		allUsers = await Users.find()
 		
-		allUsers.sort(function (a, b) {
-		return a.totalScore - b.totalScore;
-		});
+		allUsers.sort(byRank);
 
 		let leaderboardData = [];
 		let userObj = {}
@@ -96,9 +95,7 @@ exports.getLeaderboardData = async () => {
     isActive: true,
   });
 
-  allUsers.sort(function (a, b) {
-    return a.totalScore - b.totalScore;
-  });
+  allUsers.sort(byRank);
 
   const leaderboardData = [];
   let playerPosition = 1;
@@ -108,6 +105,7 @@ exports.getLeaderboardData = async () => {
         position: null,
         username: obj.username,
         score: Number(obj.totalScore || 0).toFixed(7),
+        hasScore: obj.scoredGames > 0,
         freeHitsRemaining: null,
         leavesRemaining: null,
         impactRemaining: null,
@@ -118,6 +116,7 @@ exports.getLeaderboardData = async () => {
         position: playerPosition,
         username: obj.username,
         score: Number(obj.totalScore || 0).toFixed(7),
+        hasScore: obj.scoredGames > 0,
         freeHitsRemaining: obj.freeHitsRemaining,
         leavesRemaining: obj.leavesRemaining,
         impactRemaining: obj.impactRemaining,
@@ -397,7 +396,7 @@ exports.getLeaderboardMessage = async () => {
 	const leaderboardData = (await exports.getLeaderboardData()).filter((player) => !player.isAdmin);
 
 	for (var player of leaderboardData) {
-		message += `\n${player.position}. ${player.username} - ${(player.score * 100).toFixed(3)}`;
+		message += `\n${player.position}. ${player.username} - ${player.hasScore ? (player.score * 100).toFixed(3) : 'no score yet'}`;
 		message += `\n   🎯FH:${player.freeHitsRemaining} 💤L:${player.leavesRemaining} ⚡IMP:${player.impactRemaining}`
 	}
 	message += `\n\n ${await exports.getUpcomingGameMessage()}`;

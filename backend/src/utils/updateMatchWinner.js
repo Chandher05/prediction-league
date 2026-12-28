@@ -5,6 +5,7 @@ const Game = require('../models/mongoDB/game')
 const Team = require('../models/mongoDB/team')
 const updateLeaderboard = require('./updateLeaderboard')
 const updateStrategy = require('./updateStrategies')
+const { syncDuels } = require('./duels')
 const { cricapi, canonicalName, teamFinder } = require('./cricapi')
 
 /**
@@ -57,6 +58,10 @@ const updatePendingGames = async () => {
 	}
 }
 
-const startWinnerCron = () => cron.schedule('*/10 * * * *', updatePendingGames)
+const startWinnerCron = () => cron.schedule('*/10 * * * *', async () => {
+	await updatePendingGames()
+	// Duels must be drawn on time even when nobody opens the app.
+	await syncDuels().catch((err) => console.error(`Could not update duels: ${err.message}`))
+})
 
 module.exports = { fetchResult, updatePendingGames, startWinnerCron }

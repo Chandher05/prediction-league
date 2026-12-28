@@ -23,6 +23,11 @@ const Users = new mongoose.Schema({
 		required: true,
 		default: 0
 	},
+	// Games behind totalScore. 0 means no score yet, which is different from a perfect 0.
+	scoredGames: {
+		type: Number,
+		default: 0
+	},
 	freeHitsRemaining: {
 		type: Number,
 		required: true,
