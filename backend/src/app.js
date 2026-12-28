@@ -40,6 +40,8 @@ app.use('/cricapi', checkAuth, requireAdmin, require('./modules/router/cricapi')
 app.use(API, (req, res) => res.status(404).send('Not found'))
 
 app.use('/static', express.static(path.join(buildDir, 'static'), { immutable: true, maxAge: '1y', fallthrough: false }))
+// Express skips dot folders by default. The Android app needs assetlinks.json from this one.
+app.use('/.well-known', express.static(path.join(buildDir, '.well-known'), { fallthrough: false }))
 app.use(express.static(buildDir))
 app.get('*', (req, res) => res.sendFile(path.join(buildDir, 'index.html')))
 

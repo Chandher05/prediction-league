@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.predictionleague.app",
+      "sha256_cert_fingerprints": ["B3:DF:86:29:6C:61:2A:BF:7D:82:E3:25:41:13:E4:CA:EB:7E:14:FC:FC:00:0F:F1:BE:DE:11:9B:BA:3C:CC:C4"]
+    }
+  }
+]
